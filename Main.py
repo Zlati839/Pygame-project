@@ -16,6 +16,7 @@ ScreenHeight = screen.get_height()
 LoadLock = False
 Building = False
 DraggingForward = False
+Started = True
 PlayerSize = (40, 40)
 clock = pygame.time.Clock()
 class Player():
@@ -66,11 +67,14 @@ class Player():
         self.pos.x = max(0, min(self.pos.x, Map.Map_Width - self.width))
         self.pos.y = max(0, min(self.pos.y, Map.Map_Height - self.height))    
         if Map.CheckTile(player) == "Tree":
-                    self.pos = old_pos
-                    self.rect.center = self.pos
+            self.pos = old_pos
+            self.rect.center = self.pos
         if Map.CheckTile(player) == "Wall":
-                            self.pos = old_pos
-                            self.rect.center = self.pos
+            self.pos = old_pos
+            self.rect.center = self.pos
+        if Map.CheckTile(player) == "Stone":
+            self.pos = old_pos
+            self.rect.center = self.pos
     def UpdatePlayer(self):
         self.UserInput()
         self.UpdatePos()
@@ -82,6 +86,7 @@ class Inventory():
         self.Inventory = pygame.image.load("TileSet/Inventory.png").convert_alpha()
         self.Seeds = pygame.image.load("TileSet/Seeds.png").convert_alpha()
         self.Wood = pygame.image.load("TileSet/Wood.png").convert_alpha()
+        self.Stone = pygame.image.load("TileSet/Stone.png").convert_alpha()
         self.rectInvetory = self.Inventory.get_rect(topleft=(self.rectBackPack.x - self.Inventory.get_width(),self.rectBackPack.y))
         self.Limit = self.Inventory.get_width() + self.rectBackPack.x
         self.ClearImage = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
@@ -121,6 +126,10 @@ class Inventory():
                     draw_text(f"{Map.Inventory.get('Wood', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.blit(self.Wood, (10, 10))
+                elif items[i][0] == "Stone":
+                    draw_text(f"{Map.Inventory.get('Stone', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Stone, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -145,12 +154,15 @@ def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y)) 
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started
     while Game:
         screen.fill("black")
         Map.Load(screen, Camera)
         player.UpdatePlayer()
         Map.GenerateStone()
+        if Started:
+            Map.GrowNow()
+            Started = False
         Map.GenerateWater(screen, Camera, False, 0)
         Map.GenerateWater(screen, Camera, False, 1)
         Map.GenerateWater(screen, Camera, True, 2)
@@ -165,6 +177,8 @@ async def main():
         screen.blit(inventory.BackPack , inventory.rectBackPack)
         inventory.UpdateInventory()
         inventory.DebugInventoryPositions()
+        draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
+        draw_text(f"{Map.positiony}", big_font, (255,255,255), ScreenWidth / 2.3, 100, screen)
         if Building:
             Map.draw_CurrentSelected(screen , (255,255,255) , Camera)
             draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
@@ -197,6 +211,7 @@ async def main():
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_e:
                     Map.CutDown()
+                    Map.MineStone()
                 if event.key == pygame.K_r and not Building:
                     Map.Plant(player)
                 if event.key == pygame.K_r and Building and Map.CurrentBuild == 15 or event.key == pygame.K_r and Building and Map.CurrentBuild == 19 :

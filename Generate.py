@@ -22,6 +22,8 @@ class Generate():
         self.TileList = []
         self.TileListLayer2 = []
         self.TileListLayer3 = []
+        positionx = None
+        positiony = None
         self.Grass1 =  pygame.image.load("TileSet/Sprite-0001.png").convert_alpha()
         self.Grass2 =  pygame.image.load("TileSet/Sprite-0004.png").convert_alpha()
         self.Water =  pygame.image.load("TileSet/Sprite-0005.png").convert_alpha()
@@ -39,10 +41,11 @@ class Generate():
         self.WallHorizont = pygame.image.load("TileSet/WallHorizontal.png").convert_alpha()
         self.StoneTile = pygame.image.load("TileSet/StoneTiles.png").convert_alpha()
         self.Stone = pygame.image.load("TileSet/Boulder.png").convert_alpha()
+        self.Stonelight = pygame.image.load("TileSet/MarkedBoulder.png").convert_alpha()
         self.widthStoneTile = rng.randint(20, 40)
         self.heightStoneTile = rng.randint(20, 40)
-        self.RandomStoneColumn = rng.randint(0, self.Width)
-        self.RandomStoneRow = rng.randint(0, self.Height)
+        self.RandomStoneColumn = rng.randint(0, self.Width - self.widthStoneTile)
+        self.RandomStoneRow = rng.randint(0, self.Height - self.heightStoneTile)
         self.CurrentBuild =  -2
         self.AlreadyLoaded = False
         self.lock = False
@@ -50,7 +53,6 @@ class Generate():
         self.Generate_random()
         self.GenerateLayer2()
         self.GenerateLayer3()
-        self.GrowNow()
         self.Inside = False
         self.WallImages = {
                 15: self.WallUp,
@@ -74,7 +76,7 @@ class Generate():
                       if que == 4 :
                           qus  = rng.randint(1, 15)
                           if qus == 1 :
-                             if i > 0 and self.TileList[i - 1][q] == 5 or  i > 0 and self.TileList[i - 1][q] == self.Height or  i > 0 and self.TileList[i - 1][q] == -1 :
+                             if i > 0 and self.TileList[i - 1][q] == 5 or  i > 0 and self.TileList[i - 1][q] == self.Height or  i > 0 and self.TileList[i - 1][q] == 100 or  i > 0 and self.TileList[i - 1][q] == -1 :
                                  rows.append(0)
                              else:
                                 rows.append(5)
@@ -204,6 +206,8 @@ class Generate():
          PlayerRect = pygame.Rect(player.pos.x, player.pos.y, player.width, player.height)
          for y in range(StartY, Yother + 1):
              for x in range(StartX, Xother + 1):
+                self.positionx = x
+                self.positiony = y
                 wall_id = self.TileListLayer2[y][x]
                 if wall_id in self.WallHitboxes:
                     box = self.WallHitboxes[wall_id].move(x * 64, y * 64)
@@ -213,6 +217,8 @@ class Generate():
                     return "Tree"
                 if self.TileList[y][x] == -1:
                     return "Water"
+                if self.TileListLayer2[y][x] == 101 or self.TileListLayer2[y][x] == 102 :
+                    return "Stone"
                 if self.TileListLayer3[y][x] == 30:
                     self.Inside = True
                 else:
@@ -223,21 +229,36 @@ class Generate():
      def CheckClose(self, pos):
         self.DistanceHighLight = 30000
         closest = None
+        Stone = False
         player_pos = pygame.math.Vector2(pos)
         for y, row in enumerate(self.TileList):
             for x, tile in enumerate(row):
                 if tile == 10 or tile == 12 :
                     self.TileList[y][x] = 10
                     self.TileList[y - 1][x] = 11
-                    self.lock = False
                     dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
-                    if dist < self.DistanceHighLight:
+                    if dist < self.DistanceHighLight :
+                        Stone = False
                         self.DistanceHighLight = dist
                         closest = (x, y)
+                if self.TileListLayer2[y][x] == 101 or self.TileListLayer2[y][x] == 102 :
+                    self.TileListLayer2[y][x] = 101
+                    dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
+                    if dist < self.DistanceHighLight:
+                        Stone = True
+                        self.DistanceHighLight = dist
+                        closest = (x, y)
+
+                    
         if closest:
-            x, y = closest
-            self.TileList[y][x] = 12
-            self.TileList[y - 1][x] = 13
+            if Stone:
+                x, y = closest
+                self.TileListLayer2[y][x] = 102
+            else:
+                x, y = closest
+                self.TileList[y][x] = 12
+                self.TileList[y - 1][x] = 13
+    
      def GrowNow(self):
          for y, row in enumerate(self.TileList):
                          for x, tile in enumerate(row):
@@ -247,9 +268,10 @@ class Generate():
                                      self.TileList[y][x] = 10
                                      self.TileList[y - 1][x] = 11
                              if tile == 100:
-                                 Chance = rng.randint(1, 8)
+                                 Chance = rng.randint(1, 15)
                                  if Chance == 2:
                                      self.TileListLayer2[y][x] = 101
+     
      def Grow(self):
          Timer = pygame.time.get_ticks()
          sec = Timer/ 1000
@@ -263,11 +285,10 @@ class Generate():
                             self.TileList[y][x] = 10
                             self.TileList[y - 1][x] = 11
                     if tile == 100:
-                        Chance = rng.randint(1, 8)
+                        Chance = rng.randint(1, 45)
                         if Chance == 2:
                             self.TileListLayer2[y][x] = 101
-                            
-    
+                                
      def CutDown(self):
         for y, row in enumerate(self.TileList):
             for x, tile in enumerate(row):
@@ -286,7 +307,7 @@ class Generate():
          Yother = int((player.pos.y + player.height - 1) // 64)
          for y in range(y , Yother + 1):
             for x in range(x,Xother + 1):
-                if self.HasItem("seed") and self.TileList[y][x] != 5 and self.TileList[y-1][x] != 5 and self.TileList[y+1][x] != 5 and self.TileList[y-1][x] != 14 and self.TileList[y][x] != 14:
+                if self.HasItem("seed") and self.TileList[y][x] != 5 and self.TileList[y-1][x] != 5 and self.TileList[y+1][x] != 5 and self.TileList[y-1][x] != 14 and self.TileList[y][x] != 14 and self.TileList[y][x] != 100 and self.TileList[y -1][x] != 100:
                     self.TileList[y][x] = 5
                     self.RemoveItem("seed")
      
@@ -341,6 +362,8 @@ class Generate():
                 continue
             if q == 101 :
                 CurrentImage = self.Stone
+            if q == 102:
+                CurrentImage = self.Stonelight
             if q in self.WallImages:
                 screen.blit(self.WallImages[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
             elif q in self.DoorImages:
@@ -368,8 +391,10 @@ class Generate():
               height = self.heightStoneTile
               startingX = self.RandomStoneColumn 
               startingY = self.RandomStoneRow 
-              centerX = width / 2
-              centerY = height / 2
+              centerX = int(width / 2)
+              centerY = int(height / 2)
+              print(centerY)
+              print(centerX)
               ValueAsATileBeing = min(width, height) / 2
               for q in range(height):
                   for i in range(width):
@@ -379,4 +404,12 @@ class Generate():
                             yList = startingY + q
                             if 0 <= xList < self.Width and 0 <= yList < self.Height:
                                 self.TileList[yList][xList] = 100
-     
+
+     def MineStone(self):
+         for y, row in enumerate(self.TileList):
+            for x, tile in enumerate(row):
+                if self.TileListLayer2[y][x] == 102 :
+                    self.TileListLayer2[y][x] = 0
+                    self.AddItem("Stone" , 1)
+         
+              
