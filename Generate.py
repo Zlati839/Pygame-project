@@ -37,6 +37,12 @@ class Generate():
         self.Door = pygame.image.load("TileSet/Door.png").convert_alpha()
         self.Roof = pygame.image.load("TileSet/WoodRoof.png").convert_alpha()
         self.WallHorizont = pygame.image.load("TileSet/WallHorizontal.png").convert_alpha()
+        self.StoneTile = pygame.image.load("TileSet/StoneTiles.png").convert_alpha()
+        self.Stone = pygame.image.load("TileSet/Boulder.png").convert_alpha()
+        self.widthStoneTile = rng.randint(20, 40)
+        self.heightStoneTile = rng.randint(20, 40)
+        self.RandomStoneColumn = rng.randint(0, self.Width)
+        self.RandomStoneRow = rng.randint(0, self.Height)
         self.CurrentBuild =  -2
         self.AlreadyLoaded = False
         self.lock = False
@@ -44,6 +50,7 @@ class Generate():
         self.Generate_random()
         self.GenerateLayer2()
         self.GenerateLayer3()
+        self.GrowNow()
         self.Inside = False
         self.WallImages = {
                 15: self.WallUp,
@@ -64,10 +71,13 @@ class Generate():
                   rows = []
                   for q in range(self.Width) :
                       que  = rng.randint(0, 4)
-                      if que == 4:
+                      if que == 4 :
                           qus  = rng.randint(1, 15)
-                          if qus == 1:
-                             rows.append(5)
+                          if qus == 1 :
+                             if i > 0 and self.TileList[i - 1][q] == 5 or  i > 0 and self.TileList[i - 1][q] == self.Height or  i > 0 and self.TileList[i - 1][q] == -1 :
+                                 rows.append(0)
+                             else:
+                                rows.append(5)
                           else :
                               rows.append(0)
                       else :
@@ -117,12 +127,13 @@ class Generate():
          for q in range(height):
              for i in range(width):
                  distance = math.sqrt((i - centerX) ** 2 +(q - centerY) ** 2)
-
+                
                  if distance < ValueAsATileBeing:
-                     screen.blit(self.Water,(x - camera.offset.x,y - camera.offset.y))
                      xList = int(x/64)
                      yList = int(y/64)
-                     self.TileList[yList][xList] = -1
+                     if self.TileList[yList][xList] != 100:
+                        screen.blit(self.Water,(x - camera.offset.x,y - camera.offset.y))
+                        self.TileList[yList][xList] = -1
                  x += TileSize[0]
              y += TileSize[1]
              x = startingX
@@ -178,6 +189,8 @@ class Generate():
                           CurrentImage = self.TreeUPlight
                       if q == 14:
                           CurrentImage = self.FloorWood
+                      if q == 100:
+                            CurrentImage = self.StoneTile
                       screen.blit(CurrentImage, (CurrentTile[0]- camera.offset.x ,CurrentTile[1]- camera.offset.y ))
                       CurrentTile[0] += 64 
                  CurrentTile[1] += 64
@@ -225,7 +238,18 @@ class Generate():
             x, y = closest
             self.TileList[y][x] = 12
             self.TileList[y - 1][x] = 13
-    
+     def GrowNow(self):
+         for y, row in enumerate(self.TileList):
+                         for x, tile in enumerate(row):
+                             if tile == 5:
+                                 Chance = rng.randint(1, 4)
+                                 if Chance == 2:
+                                     self.TileList[y][x] = 10
+                                     self.TileList[y - 1][x] = 11
+                             if tile == 100:
+                                 Chance = rng.randint(1, 8)
+                                 if Chance == 2:
+                                     self.TileListLayer2[y][x] = 101
      def Grow(self):
          Timer = pygame.time.get_ticks()
          sec = Timer/ 1000
@@ -238,6 +262,11 @@ class Generate():
                         if Chance == 2:
                             self.TileList[y][x] = 10
                             self.TileList[y - 1][x] = 11
+                    if tile == 100:
+                        Chance = rng.randint(1, 8)
+                        if Chance == 2:
+                            self.TileListLayer2[y][x] = 101
+                            
     
      def CutDown(self):
         for y, row in enumerate(self.TileList):
@@ -310,6 +339,8 @@ class Generate():
         for x, q in enumerate(row):
             if q == 0:
                 continue
+            if q == 101 :
+                CurrentImage = self.Stone
             if q in self.WallImages:
                 screen.blit(self.WallImages[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
             elif q in self.DoorImages:
@@ -331,5 +362,21 @@ class Generate():
                         CurrentImage = self.Roof
                         CurrentImage.set_alpha(255)
                      screen.blit(CurrentImage,(x * 64 - camera.offset.x,y * 64 - camera.offset.y))
-        
-             
+
+     def GenerateStone(self):
+              width = self.widthStoneTile
+              height = self.heightStoneTile
+              startingX = self.RandomStoneColumn 
+              startingY = self.RandomStoneRow 
+              centerX = width / 2
+              centerY = height / 2
+              ValueAsATileBeing = min(width, height) / 2
+              for q in range(height):
+                  for i in range(width):
+                      distance = math.sqrt((i - centerX) ** 2 +(q - centerY) ** 2)
+                      if distance < ValueAsATileBeing:
+                            xList = startingX + i
+                            yList = startingY + q
+                            if 0 <= xList < self.Width and 0 <= yList < self.Height:
+                                self.TileList[yList][xList] = 100
+     

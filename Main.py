@@ -1,5 +1,6 @@
 #Main issues 
-#Make drops random not only one per
+#Stone
+#Building gui
 import pygame
 from sys import exit
 import math
@@ -79,8 +80,21 @@ class Inventory():
         self.BackPack = pygame.image.load("TileSet/BakcPack.png").convert_alpha()
         self.rectBackPack = self.BackPack.get_rect(topleft = (0,50))
         self.Inventory = pygame.image.load("TileSet/Inventory.png").convert_alpha()
+        self.Seeds = pygame.image.load("TileSet/Seeds.png").convert_alpha()
+        self.Wood = pygame.image.load("TileSet/Wood.png").convert_alpha()
         self.rectInvetory = self.Inventory.get_rect(topleft=(self.rectBackPack.x - self.Inventory.get_width(),self.rectBackPack.y))
         self.Limit = self.Inventory.get_width() + self.rectBackPack.x
+        self.ClearImage = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
+        self.InventorySlot1 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
+        self.InventorySlot2 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
+        self.InventorySlot3 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
+        self.InventorySlot4 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
+        self.InventorySlot5 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
+        self.InventorySlot6 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
+        self.InventorySlot7 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
+        self.xSlot  = (self.Inventory.get_width() - self.InventorySlot1.get_width()) / 2
+        self.YDistance  = (self.Inventory.get_height() -  self.InventorySlot1.get_height()*7 ) / 8
+        self.SeedX = (self.InventorySlot1.get_width() - self.Seeds.get_width())/2 
      def DragForward(self,rect , target, Start):
           if DraggingForward:
             if rect.x < target:
@@ -93,16 +107,41 @@ class Inventory():
              else:
                 rect.x = Start
      def UpdateInventory(self):
+         items = list(Map.Inventory.items())
          self.rectInvetory.topleft = (self.rectBackPack.x - self.Inventory.get_width(),self.rectBackPack.y)
+         for i in range(7):
+            slot = getattr(self, f"InventorySlot{i+1}")
+            slot.fill((0, 0, 0, 0))
+            if i < len(items):
+                if items[i][0] == "seed":
+                    draw_text(f"{Map.Inventory.get('seed', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Seeds, (10, 10))
+                elif items[i][0] == "Wood":
+                    draw_text(f"{Map.Inventory.get('Wood', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Wood, (10, 10))
+                else:
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.fill((0, 0, 0, 0))
+     def DebugInventoryPositions(self):
+         for i in range(7):
+            x = self.rectInvetory.x + self.xSlot
+            y = self.rectInvetory.y + self.YDistance + i * (self.InventorySlot1.get_height() + self.YDistance)
+            setattr(self, f"InventorySlotPos{i+1}", (x, y))
+            screen.blit(getattr(self, f"InventorySlot{i+1}"), (x, y))
+            
+
+         
 player = Player(100 , 100)
 Map = Generate()
 Camera = Cameraa.Camera(player)
 inventory = Inventory()
 text_font = pygame.font.SysFont("None" , 30)
-tutorial_font = pygame.font.SysFont("None" , 35)
+tutorial_font = pygame.font.SysFont("None" , 30)
 big_font = pygame.font.SysFont("None", 40)    
 MASSIVE_font = pygame.font.SysFont("None", 80)  
-def draw_text(text , font , text_color , x ,y ):
+def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y)) 
 async def main():
@@ -111,26 +150,27 @@ async def main():
         screen.fill("black")
         Map.Load(screen, Camera)
         player.UpdatePlayer()
-        Map.LoadLayer2(Camera , screen)
-        screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
-        Map.LoadLayer3(Camera, screen)
-        Camera.camera_draw(Map)
+        Map.GenerateStone()
         Map.GenerateWater(screen, Camera, False, 0)
         Map.GenerateWater(screen, Camera, False, 1)
         Map.GenerateWater(screen, Camera, True, 2)
         Map.GenerateWater(screen, Camera, True, 3)
         Map.GenerateWater(screen, Camera, True, 4)
-        inventory.UpdateInventory()
+        Map.LoadLayer2(Camera , screen)
+        screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
+        Map.LoadLayer3(Camera, screen)
+        Camera.camera_draw(Map)
         inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0)
         screen.blit(inventory.Inventory , inventory.rectInvetory)
         screen.blit(inventory.BackPack , inventory.rectBackPack)
+        inventory.UpdateInventory()
+        inventory.DebugInventoryPositions()
         if Building:
             Map.draw_CurrentSelected(screen , (255,255,255) , Camera)
-            draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20)
+            draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
         Map.Grow()
         Map.CheckClose(player.pos)
-        #draw_text(f"Seeds: {Map.Inventory.get('seed', 0)}", big_font, (0, 150, 0), 20, 20)
-        #draw_text(f"Wood: {Map.Inventory.get('Wood', 0)}", big_font, (100, 0, 0), 20, 60)
+
         for event in pygame.event.get():
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1 and Building:
