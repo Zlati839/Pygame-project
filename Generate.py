@@ -42,6 +42,10 @@ class Generate():
         self.StoneTile = pygame.image.load("TileSet/StoneTiles.png").convert_alpha()
         self.Stone = pygame.image.load("TileSet/Boulder.png").convert_alpha()
         self.Stonelight = pygame.image.load("TileSet/MarkedBoulder.png").convert_alpha()
+        self.StoneFloor = pygame.image.load("TileSet/StoonFloor.png").convert_alpha()
+        self.StoneWall = pygame.image.load("TileSet/WallUPRock.png").convert_alpha()
+        self.StoneDoor = pygame.image.load("TileSet/Stone_door.png").convert_alpha()
+        self.StoneRoof = pygame.image.load("TileSet/StoneRoof.png").convert_alpha()
         self.widthStoneTile = rng.randint(20, 40)
         self.heightStoneTile = rng.randint(20, 40)
         self.RandomStoneColumn = rng.randint(0, self.Width - self.widthStoneTile)
@@ -66,7 +70,19 @@ class Generate():
                         21: pygame.transform.rotate(self.Door, 180),
                         22: pygame.transform.rotate(self.Door, 270),
                 }
-        self.WallHitboxes = {wall_id: image.get_bounding_rect() for wall_id, image in self.WallImages.items()}
+        self.WallImagesStone = {
+                23: self.StoneWall,
+                24: pygame.transform.rotate(self.StoneWall, 90),
+                25: pygame.transform.rotate(self.StoneWall, 180),
+                26: pygame.transform.rotate(self.StoneWall, 270),
+                        }
+        self.StoneDoorImages = {
+                27: self.StoneDoor,
+                28: pygame.transform.rotate(self.StoneDoor, 90),
+                29: pygame.transform.rotate(self.StoneDoor, 180),
+                30: pygame.transform.rotate(self.StoneDoor, 270),
+                        }
+        self.WallHitboxes = {wall_id: image.get_bounding_rect()for wall_id, image in {**self.WallImages, **self.WallImagesStone}.items()}
         
      def Generate_random(self):
               for i in range(self.Height):
@@ -191,6 +207,8 @@ class Generate():
                           CurrentImage = self.TreeUPlight
                       if q == 14:
                           CurrentImage = self.FloorWood
+                      if q == 31 :
+                          CurrentImage = self.StoneFloor   
                       if q == 100:
                             CurrentImage = self.StoneTile
                       screen.blit(CurrentImage, (CurrentTile[0]- camera.offset.x ,CurrentTile[1]- camera.offset.y ))
@@ -219,7 +237,7 @@ class Generate():
                     return "Water"
                 if self.TileListLayer2[y][x] == 101 or self.TileListLayer2[y][x] == 102 :
                     return "Stone"
-                if self.TileListLayer3[y][x] == 30:
+                if self.TileListLayer3[y][x] == 30 or self.TileListLayer3[y][x] == 34:
                     self.Inside = True
                 else:
                     self.Inside = False
@@ -328,14 +346,25 @@ class Generate():
             CurrentImage = self.DoorImages[19 + self.WallRotation // 90]
         elif self.CurrentBuild == 30:
             CurrentImage =  self.Roof
+        elif self.CurrentBuild == 31:
+            CurrentImage =  self.StoneFloor
+        elif self.CurrentBuild == 32:
+              CurrentImage = self.WallImagesStone[23 + self.WallRotation // 90]
+        elif self.CurrentBuild == 33:
+              CurrentImage = self.StoneDoorImages[27 + self.WallRotation // 90]
+        elif self.CurrentBuild == 34:
+              CurrentImage = self.StoneRoof
         Preview = CurrentImage.copy()
         Preview.set_alpha(120)
         screen.blit(Preview,(tileX * 64 - camera.offset.x,tileY * 64 - camera.offset.y))
 
      def PlaceBuild(self,camera):
-         if self.CurrentBuild in (14 , 15 , 16) :
-             if not self.HasItem("Wood") or self.CurrentBuild == -2:
+         if self.CurrentBuild in (14 , 15 , 16 , 19) :
+             if not self.HasItem("Wood")  or self.CurrentBuild == -2:
                  return
+         if self.CurrentBuild in (34,33,32,31,30) :
+             if not self.HasItem("Stone"):
+                return
          mouseX, mouseY = pygame.mouse.get_pos()
          tileX = int((mouseX + camera.offset.x) // 64)
          tileY = int((mouseY + camera.offset.y) // 64)
@@ -346,13 +375,26 @@ class Generate():
          elif self.CurrentBuild == 15:
                 self.TileListLayer2[tileY][tileX] = 15 + self.WallRotation // 90
          elif self.CurrentBuild == 19:
-                if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18):
+                if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 23 , 24 , 25, 26):
                       self.TileListLayer2[tileY][tileX] = 19 + self.WallRotation // 90
          elif self.CurrentBuild == 30:
-                if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30:
+                if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30 or self.TileListLayer3[tileY-1][tileX] == 34 or self.TileListLayer3[tileY+1][tileX] == 34 or self.TileListLayer2[tileY][tileX -1] == 34 or self.TileListLayer2[tileY][tileX + 1] == 34:
                     self.TileListLayer3[tileY][tileX] = 30
-         if self.CurrentBuild in (14 , 15 , 16) : 
+         elif self.CurrentBuild == 31:
+             self.TileList[tileY][tileX] = 31
+         elif self.CurrentBuild == 32:
+                self.TileListLayer2[tileY][tileX] = 23 + self.WallRotation // 90
+         elif self.CurrentBuild == 33:
+                if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 23 , 24 , 25, 26):
+                    self.TileListLayer2[tileY][tileX] = 27 + self.WallRotation // 90
+         elif self.CurrentBuild == 34:
+             if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30 or self.TileListLayer3[tileY-1][tileX] == 34 or self.TileListLayer3[tileY+1][tileX] == 34 or self.TileListLayer2[tileY][tileX -1] == 34 or self.TileListLayer2[tileY][tileX + 1] == 34:
+                 self.TileListLayer3[tileY][tileX] = 34
+    
+         if self.CurrentBuild in (14 , 15 , 16 , 19) : 
                 self.RemoveItem("Wood")
+         if self.CurrentBuild == 31 : 
+                self.RemoveItem("Stone")
      
      def LoadLayer2(self, camera, screen):
       CurrentImage = 0 
@@ -368,6 +410,10 @@ class Generate():
                 screen.blit(self.WallImages[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
             elif q in self.DoorImages:
                 screen.blit(self.DoorImages[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
+            elif q in self.WallImagesStone:
+                screen.blit(self.WallImagesStone[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
+            elif q in self.StoneDoorImages:
+                screen.blit(self.StoneDoorImages[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
             else:
                 screen.blit(CurrentImage,(x * 64 - camera.offset.x,y * 64 - camera.offset.y))
      
@@ -384,6 +430,13 @@ class Generate():
                      else:
                         CurrentImage = self.Roof
                         CurrentImage.set_alpha(255)
+                 if q == 34:
+                     if self.Inside :
+                         CurrentImage = self.StoneRoof
+                         CurrentImage.set_alpha(80)
+                     else:
+                         CurrentImage = self.StoneRoof
+                         CurrentImage.set_alpha(255)
                      screen.blit(CurrentImage,(x * 64 - camera.offset.x,y * 64 - camera.offset.y))
 
      def GenerateStone(self):
@@ -393,8 +446,6 @@ class Generate():
               startingY = self.RandomStoneRow 
               centerX = int(width / 2)
               centerY = int(height / 2)
-              print(centerY)
-              print(centerX)
               ValueAsATileBeing = min(width, height) / 2
               for q in range(height):
                   for i in range(width):

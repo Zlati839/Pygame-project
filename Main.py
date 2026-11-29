@@ -1,6 +1,8 @@
 #Main issues 
-#Stone
+#Stone Builds
+#Add removing builds
 #Building gui
+#Night and day 
 import pygame
 from sys import exit
 import math
@@ -39,8 +41,8 @@ class Player():
         self.velocity_x = 0
         self.velocity_y = 0
         if Map.CheckTile(player) == "Water":
-            player.speed = 0.25
-            self.sprint = 1
+            player.speed = 2
+            self.sprint = 4
         else:
             self.sprint = 10
             self.speed = 7
@@ -177,8 +179,8 @@ async def main():
         screen.blit(inventory.BackPack , inventory.rectBackPack)
         inventory.UpdateInventory()
         inventory.DebugInventoryPositions()
-        draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
-        draw_text(f"{Map.positiony}", big_font, (255,255,255), ScreenWidth / 2.3, 100, screen)
+        #draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
+        #draw_text(f"{Map.positiony}", big_font, (255,255,255), ScreenWidth / 2.3, 100, screen)
         if Building:
             Map.draw_CurrentSelected(screen , (255,255,255) , Camera)
             draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
@@ -208,13 +210,21 @@ async def main():
                     Map.CurrentBuild = 19
                 if event.key == pygame.K_4 and Building:
                     Map.CurrentBuild = 30
+                if event.key == pygame.K_5 and Building:
+                    Map.CurrentBuild = 31
+                if event.key == pygame.K_6 and Building:
+                    Map.CurrentBuild = 32
+                if event.key == pygame.K_7 and Building:
+                    Map.CurrentBuild = 33
+                if event.key == pygame.K_8 and Building:
+                    Map.CurrentBuild = 34
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_e:
                     Map.CutDown()
                     Map.MineStone()
                 if event.key == pygame.K_r and not Building:
                     Map.Plant(player)
-                if event.key == pygame.K_r and Building and Map.CurrentBuild == 15 or event.key == pygame.K_r and Building and Map.CurrentBuild == 19 :
+                if event.key == pygame.K_r and Building and Map.CurrentBuild == 15 or event.key == pygame.K_r and Building and Map.CurrentBuild == 19 or event.key == pygame.K_r and Building and Map.CurrentBuild == 32 or event.key == pygame.K_r and Building and Map.CurrentBuild == 33 :
                     Map.WallRotation = (Map.WallRotation + 90) % 360
                     print(Map.WallRotation)
                 if event.key == pygame.K_b:
