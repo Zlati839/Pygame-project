@@ -13,7 +13,7 @@ There is also a night and day
 Its all random.......
 
 ## How to run
-So start the game . Run around and chop trees and Stone  . And build
+So start the game . Run around and chop trees and Mine Stone  . And build
 Yea thats all
 
 ## Controls 
