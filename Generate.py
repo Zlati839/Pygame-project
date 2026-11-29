@@ -2,6 +2,7 @@ import pygame
 import math
 import random as rng
 TileSize = (64 , 64)
+MiniTileSize = (4 , 4)
 class Generate():
      def __init__(self):
         self.RemoveBuilds = False
@@ -25,6 +26,7 @@ class Generate():
         self.TileListLayer3 = []
         positionx = None
         positiony = None
+        # Tiles Images
         self.Grass1 =  pygame.image.load("TileSet/Sprite-0001.png").convert_alpha()
         self.Grass2 =  pygame.image.load("TileSet/Sprite-0004.png").convert_alpha()
         self.Water =  pygame.image.load("TileSet/Sprite-0005.png").convert_alpha()
@@ -84,7 +86,25 @@ class Generate():
                 30: pygame.transform.rotate(self.StoneDoor, 270),
                         }
         self.WallHitboxes = {wall_id: image.get_bounding_rect()for wall_id, image in {**self.WallImages, **self.WallImagesStone}.items()}
-        
+        self.MiniMapList = []
+        self.MiniMap = pygame.Surface((self.Width* MiniTileSize[0] ,self.Height* MiniTileSize[1] ),pygame.SRCALPHA)
+        # MiniMap Images
+        self.MiniGrass1 =  pygame.image.load("TileSet/MiniMap/MiniGrass.png").convert_alpha()
+        self.MiniGrass2 =  pygame.image.load("TileSet/MiniMap/MiniGrass2.png").convert_alpha()
+        self.MiniWater =  pygame.image.load("TileSet/MiniMap/MiniWater.png").convert_alpha()
+        self.MiniFlowersW =  pygame.image.load("TileSet/MiniMap/MiniFlowers.png").convert_alpha()
+        self.MiniFlowersB = pygame.image.load("TileSet/MiniMap/MiniFlowersB.png").convert_alpha()
+        self.MiniSeed  = pygame.image.load("TileSet/MiniMap/MiniSeed.png").convert_alpha()
+        self.MiniTreeUP = pygame.image.load("TileSet/MiniMap/MiniTreeUp.png").convert_alpha()
+        self.MiniTreeDown = pygame.image.load("TileSet/MiniMap/MiniTreeDown.png").convert_alpha()
+        self.MiniFloorWood = pygame.image.load("TileSet/MiniMap/MiniWoodFloors.png").convert_alpha()
+        self.MiniRoof = pygame.image.load("TileSet/MiniMap/MiniWoodRoofs.png").convert_alpha()
+        self.MiniStoneTile = pygame.image.load("TileSet/MiniMap/MiniStoneTiles.png").convert_alpha()
+        self.MiniStone = pygame.image.load("TileSet/MiniMap/MiniRock.png").convert_alpha()
+        self.MiniStoneFloor = pygame.image.load("TileSet/MiniMap/MiniStoneFloor.png").convert_alpha()
+        self.MiniStoneRoof = pygame.image.load("TileSet/MiniMap/MiniRoof.png").convert_alpha()
+        self.ReadLayer()
+        self.LoadMiniMap()
      def Generate_random(self):
               for i in range(self.Height):
                   rows = []
@@ -469,5 +489,62 @@ class Generate():
                 if self.TileListLayer2[y][x] == 102 :
                     self.TileListLayer2[y][x] = 0
                     self.AddItem("Stone" , 1)
-         
+
+     def ReadLayer(self):
+          self.MiniMapList = [row.copy() for row in self.TileList]
+          for y, row in enumerate(self.TileListLayer2):
+             for x, q in enumerate(row):
+                    if q != 0 and not (15 <= q <= 30):
+                        self.MiniMapList[y][x] = q
+
+          for y, i in enumerate(self.TileListLayer3):
+                      for x, q in enumerate(i):
+                          if q != 0:
+                            self.MiniMapList[y][x] = self.TileListLayer3[y][x]
+     def LoadMiniMap(self ,):
+              CurrentTile = [0,0]
+              CurrentImage = None
+              for y, i in enumerate(self.MiniMapList):
+                 for x, q in enumerate(i):
+                     if q == 0 :
+                         CurrentImage = self.MiniGrass1
+                     if q == 1 :
+                         CurrentImage = self.MiniGrass2
+                     if q == 2 :
+                         CurrentImage = self.MiniFlowersW
+                     if q == 3 :
+                         CurrentImage = self.MiniFlowersB
+                     if q == 5 :
+                         CurrentImage = self.MiniSeed
+                     if q == 10 or q == 12:
+                         CurrentImage = self.MiniTreeDown
+                     if q == 11 or q == 13  :
+                         CurrentImage = self.MiniTreeUP
+                     if q == 14:
+                         CurrentImage = self.MiniFloorWood
+                     if q == 31 :
+                         CurrentImage = self.MiniStoneFloor
+                     if q == 34 :
+                          CurrentImage = self.MiniStoneRoof   
+                     if q == 100:
+                         CurrentImage = self.MiniStoneTile
+                     if q == 101 or q == 102:
+                             CurrentImage = self.MiniStone
+                     if q == -1:
+                         CurrentImage = self.MiniWater
+                     if q == 30:
+                         CurrentImage = self.MiniRoof
+                     self.MiniMap.blit(CurrentImage, (x * MiniTileSize[0], y * MiniTileSize[1]))
+                     CurrentTile[0] += 64 
+                 CurrentTile[1] += 64
+                 CurrentTile[0] = 0
+     def UpdateMinimap(self, screen):
+        x = screen.get_width() - self.MiniMap.get_width() - 20
+        y = self.MiniMap.get_height() // 9 
+        self.MiniMap.fill((0, 0, 0, 0))
+        self.ReadLayer()
+        self.LoadMiniMap()
+        screen.blit(self.MiniMap, (x,y))
+        pygame.draw.rect(screen,(0, 0, 0),(x, y, self.MiniMap.get_width(), self.MiniMap.get_height()),3)      
+                   
               

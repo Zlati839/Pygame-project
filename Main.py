@@ -1,7 +1,6 @@
 #Main issues 
-#Building gui
-#Night and day 
 #Map
+#Upgrade Building gui
 import pygame
 from sys import exit
 import math
@@ -19,6 +18,8 @@ Building = False
 Inventoring = False
 DraggingForward = False
 Started = True
+WoodMode = False
+StoneMode = False
 PlayerSize = (40, 40)
 clock = pygame.time.Clock()
 class Player():
@@ -104,8 +105,22 @@ class Inventory():
         self.InventorySlot5 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
         self.InventorySlot6 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
         self.InventorySlot7 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
+        self.BuildSlot1 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
+        self.BuildSlot2 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
+        self.BuildSlot3 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
+        self.BuildSlot4 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
+        self.BuildSlot5 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
+        self.BuildSlot6 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
+        self.BuildSlot7 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
+        self.WoodMode = pygame.image.load("TileSet/WoodMode.png").convert_alpha()
+        self.StoneMode = pygame.image.load("TileSet/StoneMode.png").convert_alpha()
+        self.RemoveMode = pygame.image.load("TileSet/Removal_Mode.png").convert_alpha()
         self.xSlot  = (self.Inventory.get_width() - self.InventorySlot1.get_width()) / 2
         self.YDistance  = (self.Inventory.get_height() -  self.InventorySlot1.get_height()*7 ) / 8
+        
+        self.YDistanceBuild  = (self.BuildGui.get_height() -  self.BuildSlot1.get_height()*7 ) / 8
+        self.xSlotBuild  = (self.BuildGui.get_width() - self.BuildSlot1.get_width()) / 2
+        
         self.SeedX = (self.InventorySlot1.get_width() - self.Seeds.get_width())/2 
      def DragForward(self,rect , target, Start , targetBuild):
           if DraggingForward:
@@ -154,13 +169,53 @@ class Inventory():
             y = self.rectInvetory.y + self.YDistance + i * (self.InventorySlot1.get_height() + self.YDistance)
             setattr(self, f"InventorySlotPos{i+1}", (x, y))
             screen.blit(getattr(self, f"InventorySlot{i+1}"), (x, y))
-            
+     def DebugBuildPositions(self):
+                   for i in range(7):
+                      x = self.rectGui.x + self.xSlotBuild
+                      y = self.rectGui.y + self.YDistanceBuild + i * (self.BuildSlot1.get_height() + self.YDistanceBuild)
+                      setattr(self, f"BuildSlotPos{i+1}", (x, y))
+                      slot = getattr(self, f"BuildSlot{i+1}")
+                      slot.fill((0, 0, 0, 0))
+                      if i == 0: 
+                          slot.blit(self.WoodMode,(0,0))
+                      if i == 1:
+                          slot.blit(self.StoneMode,(0,0))
+                      if i == 6 :
+                          slot.blit(self.RemoveMode,(0,0))
+                      screen.blit(slot, (x, y))
+ 
+class World():
+    def __init__(self):
+        self.Daytime = pygame.Surface((ScreenWidth, ScreenHeight),pygame.SRCALPHA)
+        self.DaytimeState = 0
+        self.LastTriggered = 0
+        self.DayDirection = 1
+
+    def UpdateDaytime(self):
+        self.Daytime.fill((0, 0, 0, self.DaytimeState))
+
+    def DrawDaytime(self, screen):
+        Timer = pygame.time.get_ticks()
+        sec = Timer/ 1000
+        if sec >= self.LastTriggered:
+            self.LastTriggered = sec + 5
+            self.DaytimeState += self.DayDirection
+        if self.DaytimeState >= 200:
+                self.DaytimeState = 200
+                self.DayDirection = -1
+        elif self.DaytimeState <= 0:
+                self.DaytimeState = 0
+                self.DayDirection = 1
+        self.UpdateDaytime()
+        screen.blit(self.Daytime, (0, 0))
+
 
          
 player = Player(100 , 100)
 Map = Generate()
 Camera = Cameraa.Camera(player)
 inventory = Inventory()
+Wilderness = World()
 text_font = pygame.font.SysFont("None" , 30)
 tutorial_font = pygame.font.SysFont("None" , 30)
 big_font = pygame.font.SysFont("None", 40)    
@@ -169,7 +224,7 @@ def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y)) 
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode
     while Game:
         screen.fill("black")
         Map.Load(screen, Camera)
@@ -192,6 +247,7 @@ async def main():
         screen.blit(inventory.BuildGui, inventory.rectGui)
         inventory.UpdateInventory()
         inventory.DebugInventoryPositions()
+        inventory.DebugBuildPositions()
         screen.blit(inventory.BackPack , inventory.rectBackPack)
         screen.blit(inventory.Builder , inventory.rectBuilding)
         #draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
@@ -201,7 +257,8 @@ async def main():
             draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
         Map.Grow()
         Map.CheckClose(player.pos)
-
+        Wilderness.DrawDaytime(screen)
+        Map.UpdateMinimap(screen)
         for event in pygame.event.get():
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1 and Building:
@@ -214,6 +271,20 @@ async def main():
                     DraggingForward = False
                     Inventoring = False
                     Building = not Building
+                if event.button == 1:
+                    if pygame.Rect(inventory.BuildSlotPos1,inventory.BuildSlot1.get_size()).collidepoint(event.pos):
+                        Map.CurrentBuild = 14
+                        WoodMode = True
+                        StoneMode = False
+                    elif pygame.Rect(inventory.BuildSlotPos2,inventory.BuildSlot2.get_size()).collidepoint(event.pos):
+                        Map.CurrentBuild = 31
+                        StoneMode = True
+                        WoodMode = False
+                    elif pygame.Rect(inventory.BuildSlotPos7,inventory.BuildSlot7.get_size()).collidepoint(event.pos):
+                        Map.CurrentBuild = -2
+                        StoneMode = False
+                        WoodMode = False
+                    
             if event.type == pygame.QUIT:
                 Game = False
             if event.type == pygame.KEYDOWN:
@@ -223,24 +294,26 @@ async def main():
                 if event.key == pygame.K_0 and not Building:
                     Map.GrowAll()
             if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_1 and Building:
-                    Map.CurrentBuild = 14
-                if event.key == pygame.K_2 and Building:
-                    Map.CurrentBuild = 15
-                if event.key == pygame.K_3 and Building:
-                    Map.CurrentBuild = 19
-                if event.key == pygame.K_4 and Building:
-                    Map.CurrentBuild = 30
-                if event.key == pygame.K_5 and Building:
-                    Map.CurrentBuild = 31
-                if event.key == pygame.K_6 and Building:
-                    Map.CurrentBuild = 32
-                if event.key == pygame.K_7 and Building:
-                    Map.CurrentBuild = 33
-                if event.key == pygame.K_8 and Building:
-                    Map.CurrentBuild = 34
+                if WoodMode:
+                    if event.key == pygame.K_1 and Building:
+                        Map.CurrentBuild = 14
+                    if event.key == pygame.K_2 and Building:
+                        Map.CurrentBuild = 15
+                    if event.key == pygame.K_3 and Building:
+                        Map.CurrentBuild = 19
+                    if event.key == pygame.K_4 and Building:
+                        Map.CurrentBuild = 30
+                if StoneMode:
+                    if event.key == pygame.K_1 and Building:
+                        Map.CurrentBuild = 31
+                    if event.key == pygame.K_2 and Building:
+                        Map.CurrentBuild = 32
+                    if event.key == pygame.K_3 and Building:
+                        Map.CurrentBuild = 33
+                    if event.key == pygame.K_4 and Building:
+                        Map.CurrentBuild = 34
                 if event.key == pygame.K_0 and Building:
-                    Map.CurrentBuild = -2
+                 Map.CurrentBuild = -2
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_e:
                     Map.CutDown()
