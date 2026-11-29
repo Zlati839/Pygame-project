@@ -1,6 +1,7 @@
 # Pygame project or smh like that
 A simple pygame topdown there is little terrain generation like water , trees and Gravel areas .  And you can Build with the materials /Its just a simple project about surviving so far 
-<img width="1321" height="792" alt="Screenshot 2026-11-20 221125" src="https://github.com/user-attachments/assets/fe065c29-9481-4988-9e3a-ffc1b4c0fa0c" />
+<img width="1917" height="1078" alt="image" src="https://github.com/user-attachments/assets/25ff1c23-6e16-4aaf-85a4-06c205719cd0" />
+
 
 ## Gameplay 
 For now all you can do is destroy the ecosystem by cutting down wood and minnig stone but you can be kind and replant those trees ! 
