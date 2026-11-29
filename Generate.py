@@ -4,6 +4,7 @@ import random as rng
 TileSize = (64 , 64)
 class Generate():
      def __init__(self):
+        self.RemoveBuilds = False
         self.LastTriggered = 60
         self.Width = 64
         self.Height = 64
@@ -337,7 +338,7 @@ class Generate():
         rect = (tileX * 64 - camera.offset.x, tileY * 64 - camera.offset.y, 64, 64)
         pygame.draw.rect(screen, colour, rect, 2)
         if self.CurrentBuild == -2:
-            return
+            pygame.draw.rect(screen, (255,0,0), rect, 2)
         elif self.CurrentBuild == 14:
             CurrentImage = self.FloorWood
         elif self.CurrentBuild == 15:
@@ -354,15 +355,16 @@ class Generate():
               CurrentImage = self.StoneDoorImages[27 + self.WallRotation // 90]
         elif self.CurrentBuild == 34:
               CurrentImage = self.StoneRoof
-        Preview = CurrentImage.copy()
-        Preview.set_alpha(120)
-        screen.blit(Preview,(tileX * 64 - camera.offset.x,tileY * 64 - camera.offset.y))
+        if not self.CurrentBuild == -2:
+            Preview = CurrentImage.copy()
+            Preview.set_alpha(120)
+            screen.blit(Preview,(tileX * 64 - camera.offset.x,tileY * 64 - camera.offset.y))
 
      def PlaceBuild(self,camera):
-         if self.CurrentBuild in (14 , 15 , 16 , 19) :
+         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30) :
              if not self.HasItem("Wood")  or self.CurrentBuild == -2:
                  return
-         if self.CurrentBuild in (34,33,32,31,30) :
+         if self.CurrentBuild in (34,33,32,31) :
              if not self.HasItem("Stone"):
                 return
          mouseX, mouseY = pygame.mouse.get_pos()
@@ -378,7 +380,7 @@ class Generate():
                 if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 23 , 24 , 25, 26):
                       self.TileListLayer2[tileY][tileX] = 19 + self.WallRotation // 90
          elif self.CurrentBuild == 30:
-                if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30 or self.TileListLayer3[tileY-1][tileX] == 34 or self.TileListLayer3[tileY+1][tileX] == 34 or self.TileListLayer2[tileY][tileX -1] == 34 or self.TileListLayer2[tileY][tileX + 1] == 34:
+                if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30 or self.TileListLayer3[tileY-1][tileX] == 34 or self.TileListLayer3[tileY+1][tileX] == 34 or self.TileListLayer3[tileY][tileX -1] == 34 or self.TileListLayer3[tileY][tileX + 1] == 34:
                     self.TileListLayer3[tileY][tileX] = 30
          elif self.CurrentBuild == 31:
              self.TileList[tileY][tileX] = 31
@@ -388,12 +390,16 @@ class Generate():
                 if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 23 , 24 , 25, 26):
                     self.TileListLayer2[tileY][tileX] = 27 + self.WallRotation // 90
          elif self.CurrentBuild == 34:
-             if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30 or self.TileListLayer3[tileY-1][tileX] == 34 or self.TileListLayer3[tileY+1][tileX] == 34 or self.TileListLayer2[tileY][tileX -1] == 34 or self.TileListLayer2[tileY][tileX + 1] == 34:
+             if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30 or self.TileListLayer3[tileY-1][tileX] == 34 or self.TileListLayer3[tileY+1][tileX] == 34 or self.TileListLayer3[tileY][tileX -1] == 34 or self.TileListLayer3[tileY][tileX + 1] == 34:
                  self.TileListLayer3[tileY][tileX] = 34
+         elif self.CurrentBuild == -2 :
+             self.TileList[tileY][tileX] = 1
+             self.TileListLayer2[tileY][tileX] = 0
+             self.TileListLayer3[tileY][tileX] = 0 
     
-         if self.CurrentBuild in (14 , 15 , 16 , 19) : 
+         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30) : 
                 self.RemoveItem("Wood")
-         if self.CurrentBuild == 31 : 
+         if self.CurrentBuild in (31 , 32 , 33, 34) : 
                 self.RemoveItem("Stone")
      
      def LoadLayer2(self, camera, screen):
@@ -430,6 +436,7 @@ class Generate():
                      else:
                         CurrentImage = self.Roof
                         CurrentImage.set_alpha(255)
+                     screen.blit(CurrentImage,(x * 64 - camera.offset.x,y * 64 - camera.offset.y))
                  if q == 34:
                      if self.Inside :
                          CurrentImage = self.StoneRoof

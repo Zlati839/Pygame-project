@@ -1,8 +1,7 @@
 #Main issues 
-#Stone Builds
-#Add removing builds
 #Building gui
 #Night and day 
+#Map
 import pygame
 from sys import exit
 import math
@@ -16,7 +15,8 @@ Game = True
 ScreenWidth = screen.get_width()
 ScreenHeight = screen.get_height()
 LoadLock = False
-Building = False
+Building = False    
+Inventoring = False
 DraggingForward = False
 Started = True
 PlayerSize = (40, 40)
@@ -83,14 +83,19 @@ class Player():
 
 class Inventory():
      def __init__(self ):
+        self.Builder = pygame.image.load("TileSet/Building.png").convert_alpha()
         self.BackPack = pygame.image.load("TileSet/BakcPack.png").convert_alpha()
-        self.rectBackPack = self.BackPack.get_rect(topleft = (0,50))
+        self.rectBackPack = self.BackPack.get_rect(topleft = (0,20))
+        self.rectBuilding = self.Builder.get_rect(topleft=(self.rectBackPack.x + self.Builder.get_width(),self.rectBackPack.y))
         self.Inventory = pygame.image.load("TileSet/Inventory.png").convert_alpha()
+        self.BuildGui = pygame.image.load("TileSet/BuildingGui.png").convert_alpha()
         self.Seeds = pygame.image.load("TileSet/Seeds.png").convert_alpha()
         self.Wood = pygame.image.load("TileSet/Wood.png").convert_alpha()
         self.Stone = pygame.image.load("TileSet/Stone.png").convert_alpha()
         self.rectInvetory = self.Inventory.get_rect(topleft=(self.rectBackPack.x - self.Inventory.get_width(),self.rectBackPack.y))
-        self.Limit = self.Inventory.get_width() + self.rectBackPack.x
+        self.rectGui = self.BuildGui.get_rect(topleft=(self.rectInvetory.x - self.BuildGui.get_width(),self.rectBackPack.y))
+        self.Limit = self.Inventory.get_width()                       # inventory only
+        self.LimitBuild = self.Limit + self.BuildGui.get_width()
         self.ClearImage = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
         self.InventorySlot1 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
         self.InventorySlot2 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
@@ -102,20 +107,28 @@ class Inventory():
         self.xSlot  = (self.Inventory.get_width() - self.InventorySlot1.get_width()) / 2
         self.YDistance  = (self.Inventory.get_height() -  self.InventorySlot1.get_height()*7 ) / 8
         self.SeedX = (self.InventorySlot1.get_width() - self.Seeds.get_width())/2 
-     def DragForward(self,rect , target, Start):
+     def DragForward(self,rect , target, Start , targetBuild):
           if DraggingForward:
             if rect.x < target:
               rect.x += 7
             else:
              rect.x = target
-          elif not DraggingForward:
+          if Building:
+            if rect.x < targetBuild:
+                 rect.x += 7
+            else:
+                 rect.x = targetBuild
+          elif not DraggingForward and not Building:
              if rect.x > Start:
                 rect.x -= 7
              else:
+                Inventoring = False
                 rect.x = Start
      def UpdateInventory(self):
          items = list(Map.Inventory.items())
          self.rectInvetory.topleft = (self.rectBackPack.x - self.Inventory.get_width(),self.rectBackPack.y)
+         self.rectBuilding.topleft = (self.rectBackPack.x + self.Builder.get_width(),self.rectBackPack.y)
+         self.rectGui.topleft = (self.rectInvetory.x - self.BuildGui.get_width(),self.rectBackPack.y)
          for i in range(7):
             slot = getattr(self, f"InventorySlot{i+1}")
             slot.fill((0, 0, 0, 0))
@@ -156,7 +169,7 @@ def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y)) 
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring
     while Game:
         screen.fill("black")
         Map.Load(screen, Camera)
@@ -174,11 +187,13 @@ async def main():
         screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
         Map.LoadLayer3(Camera, screen)
         Camera.camera_draw(Map)
-        inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0)
+        inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0 , inventory.LimitBuild)
         screen.blit(inventory.Inventory , inventory.rectInvetory)
-        screen.blit(inventory.BackPack , inventory.rectBackPack)
+        screen.blit(inventory.BuildGui, inventory.rectGui)
         inventory.UpdateInventory()
         inventory.DebugInventoryPositions()
+        screen.blit(inventory.BackPack , inventory.rectBackPack)
+        screen.blit(inventory.Builder , inventory.rectBuilding)
         #draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
         #draw_text(f"{Map.positiony}", big_font, (255,255,255), ScreenWidth / 2.3, 100, screen)
         if Building:
@@ -193,13 +208,19 @@ async def main():
                     Map.PlaceBuild(Camera)
                 if event.button == 1 and inventory.rectBackPack.collidepoint(event.pos):
                     DraggingForward = not DraggingForward 
+                    Inventoring = True
+                    Building = False
+                elif event.button == 1 and inventory.rectBuilding.collidepoint(event.pos):
+                    DraggingForward = False
+                    Inventoring = False
+                    Building = not Building
             if event.type == pygame.QUIT:
                 Game = False
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     Game = False
             if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_0:
+                if event.key == pygame.K_0 and not Building:
                     Map.GrowAll()
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_1 and Building:
@@ -218,6 +239,8 @@ async def main():
                     Map.CurrentBuild = 33
                 if event.key == pygame.K_8 and Building:
                     Map.CurrentBuild = 34
+                if event.key == pygame.K_0 and Building:
+                    Map.CurrentBuild = -2
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_e:
                     Map.CutDown()
