@@ -1,6 +1,8 @@
 #Main issues 
-#Map
-#Upgrade Building gui
+#Add Chests 
+#add droping items 
+# add little sticks and rocks on the gorund
+# Make removal return items
 import pygame
 from sys import exit
 import math
@@ -11,17 +13,24 @@ pygame.init()
 pygame.display.set_caption("Photo puzzel")
 screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
 Game = True
+
+#Window
 ScreenWidth = screen.get_width()
 ScreenHeight = screen.get_height()
 LoadLock = False
+
+#Gui Variables
 Building = False    
 Inventoring = False
 DraggingForward = False
 Started = True
 WoodMode = False
 StoneMode = False
+Utility = False
+#Player size and clock
 PlayerSize = (40, 40)
 clock = pygame.time.Clock()
+
 class Player():
     def __init__(self , x, y):
         super().__init__()
@@ -69,34 +78,40 @@ class Player():
         self.pos.y += self.velocity_y * dt
         self.pos.x = max(0, min(self.pos.x, Map.Map_Width - self.width))
         self.pos.y = max(0, min(self.pos.y, Map.Map_Height - self.height))    
-        if Map.CheckTile(player) == "Tree":
+        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest"):
             self.pos = old_pos
-            self.rect.center = self.pos
-        if Map.CheckTile(player) == "Wall":
-            self.pos = old_pos
-            self.rect.center = self.pos
-        if Map.CheckTile(player) == "Stone":
-            self.pos = old_pos
-            self.rect.center = self.pos
+            self.rect.topleft = self.pos
     def UpdatePlayer(self):
         self.UserInput()
         self.UpdatePos()
 
 class Inventory():
      def __init__(self ):
+        #Images 
+        self.WoodGui = pygame.image.load("TileSet/WoodGui.png").convert_alpha()
+        self.StoneGui = pygame.image.load("TileSet/StoneGui.png").convert_alpha()
+        self.UtilityGui = pygame.image.load("TileSet/Utility_gui.png").convert_alpha()
         self.Builder = pygame.image.load("TileSet/Building.png").convert_alpha()
         self.BackPack = pygame.image.load("TileSet/BakcPack.png").convert_alpha()
-        self.rectBackPack = self.BackPack.get_rect(topleft = (0,20))
-        self.rectBuilding = self.Builder.get_rect(topleft=(self.rectBackPack.x + self.Builder.get_width(),self.rectBackPack.y))
         self.Inventory = pygame.image.load("TileSet/Inventory.png").convert_alpha()
         self.BuildGui = pygame.image.load("TileSet/BuildingGui.png").convert_alpha()
         self.Seeds = pygame.image.load("TileSet/Seeds.png").convert_alpha()
         self.Wood = pygame.image.load("TileSet/Wood.png").convert_alpha()
         self.Stone = pygame.image.load("TileSet/Stone.png").convert_alpha()
+        self.WoodMode = pygame.image.load("TileSet/WoodMode.png").convert_alpha()
+        self.StoneMode = pygame.image.load("TileSet/StoneMode.png").convert_alpha()
+        self.UtilityMode = pygame.image.load("TileSet/Chest.png").convert_alpha()
+        self.RemoveMode = pygame.image.load("TileSet/Removal_Mode.png").convert_alpha()
+
+        # Rects and Placement cords
+        self.rectBackPack = self.BackPack.get_rect(topleft = (0,20))
+        self.rectBuilding = self.Builder.get_rect(topleft=(self.rectBackPack.x + self.Builder.get_width(),self.rectBackPack.y))
         self.rectInvetory = self.Inventory.get_rect(topleft=(self.rectBackPack.x - self.Inventory.get_width(),self.rectBackPack.y))
         self.rectGui = self.BuildGui.get_rect(topleft=(self.rectInvetory.x - self.BuildGui.get_width(),self.rectBackPack.y))
-        self.Limit = self.Inventory.get_width()                       # inventory only
+        self.Limit = self.Inventory.get_width()                       
         self.LimitBuild = self.Limit + self.BuildGui.get_width()
+
+        #Inventory Slots and BUild slots
         self.ClearImage = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
         self.InventorySlot1 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
         self.InventorySlot2 = pygame.Surface((int(self.Inventory.get_width() / 1.2), int(self.Inventory.get_height() / 8.5)),pygame.SRCALPHA)
@@ -112,16 +127,16 @@ class Inventory():
         self.BuildSlot5 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
         self.BuildSlot6 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
         self.BuildSlot7 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
-        self.WoodMode = pygame.image.load("TileSet/WoodMode.png").convert_alpha()
-        self.StoneMode = pygame.image.load("TileSet/StoneMode.png").convert_alpha()
-        self.RemoveMode = pygame.image.load("TileSet/Removal_Mode.png").convert_alpha()
+
+        #Placement cords that need to be here
         self.xSlot  = (self.Inventory.get_width() - self.InventorySlot1.get_width()) / 2
         self.YDistance  = (self.Inventory.get_height() -  self.InventorySlot1.get_height()*7 ) / 8
-        
+        self.GuiBuildsX = (ScreenWidth - self.WoodGui.get_width()) / 2
+        self.GuiBuildsY = ScreenHeight - self.WoodGui.get_height() - 20 
         self.YDistanceBuild  = (self.BuildGui.get_height() -  self.BuildSlot1.get_height()*7 ) / 8
         self.xSlotBuild  = (self.BuildGui.get_width() - self.BuildSlot1.get_width()) / 2
-        
         self.SeedX = (self.InventorySlot1.get_width() - self.Seeds.get_width())/2 
+
      def DragForward(self,rect , target, Start , targetBuild):
           if DraggingForward:
             if rect.x < target:
@@ -139,6 +154,14 @@ class Inventory():
              else:
                 Inventoring = False
                 rect.x = Start
+     def DisplayDetails(self):
+         global WoodMode,StoneMode
+         if WoodMode:
+             screen.blit(self.WoodGui , (self.GuiBuildsX ,self.GuiBuildsY )) 
+         if StoneMode:
+             screen.blit(self.StoneGui , (self.GuiBuildsX ,self.GuiBuildsY )) 
+         if Utility:
+             screen.blit(self.UtilityGui , (self.GuiBuildsX ,self.GuiBuildsY ))
      def UpdateInventory(self):
          items = list(Map.Inventory.items())
          self.rectInvetory.topleft = (self.rectBackPack.x - self.Inventory.get_width(),self.rectBackPack.y)
@@ -180,6 +203,8 @@ class Inventory():
                           slot.blit(self.WoodMode,(0,0))
                       if i == 1:
                           slot.blit(self.StoneMode,(0,0))
+                      if i == 2:
+                          slot.blit(self.UtilityMode,(10,0))
                       if i == 6 :
                           slot.blit(self.RemoveMode,(0,0))
                       screen.blit(slot, (x, y))
@@ -224,7 +249,7 @@ def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y)) 
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility
     while Game:
         screen.fill("black")
         Map.Load(screen, Camera)
@@ -259,6 +284,8 @@ async def main():
         Map.CheckClose(player.pos)
         Wilderness.DrawDaytime(screen)
         Map.UpdateMinimap(screen)
+        if Building:
+            inventory.DisplayDetails()
         for event in pygame.event.get():
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1 and Building:
@@ -280,10 +307,17 @@ async def main():
                         Map.CurrentBuild = 31
                         StoneMode = True
                         WoodMode = False
+                        Utility = False
+                    elif pygame.Rect(inventory.BuildSlotPos3,inventory.BuildSlot3.get_size()).collidepoint(event.pos):
+                        Map.CurrentBuild = 40
+                        StoneMode = False
+                        WoodMode = False
+                        Utility = True
                     elif pygame.Rect(inventory.BuildSlotPos7,inventory.BuildSlot7.get_size()).collidepoint(event.pos):
                         Map.CurrentBuild = -2
                         StoneMode = False
                         WoodMode = False
+                        Utility = False
                     
             if event.type == pygame.QUIT:
                 Game = False
@@ -312,6 +346,9 @@ async def main():
                         Map.CurrentBuild = 33
                     if event.key == pygame.K_4 and Building:
                         Map.CurrentBuild = 34
+                if StoneMode:
+                    if event.key == pygame.K_1 and Building:
+                        Map.CurrentBuild = 40
                 if event.key == pygame.K_0 and Building:
                  Map.CurrentBuild = -2
             if event.type == pygame.KEYDOWN:
