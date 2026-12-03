@@ -5,6 +5,8 @@ TileSize = (64 , 64)
 MiniTileSize = (4 , 4)
 class Generate():
      def __init__(self):
+        self.ChestFont = pygame.font.SysFont("None" , 30)
+        self.ViewingChest = False
         self.RemoveBuilds = False
         self.LastTriggered = 60
         self.Width = 64
@@ -49,6 +51,16 @@ class Generate():
         self.StoneWall = pygame.image.load("TileSet/WallUPRock.png").convert_alpha()
         self.StoneDoor = pygame.image.load("TileSet/Stone_door.png").convert_alpha()
         self.StoneRoof = pygame.image.load("TileSet/StoneRoof.png").convert_alpha()
+        self.ChestHighLight = pygame.image.load("TileSet/ChestHighLight.png").convert_alpha()
+        
+        self.ChestInventory = pygame.image.load("TileSet/ChestInventory.png").convert_alpha()
+        self.ChestSlot1 = pygame.Surface((int((self.ChestInventory.get_width() / 1.3)/ 5), int(self.ChestInventory.get_height() / 7)),pygame.SRCALPHA)
+        slotW = int((self.ChestInventory.get_width() / 1.3) / 5)
+        slotH = int(self.ChestInventory.get_height() / 7)
+        self.ChestSlots = [pygame.Surface((slotW, slotH), pygame.SRCALPHA) for i in range(25)]
+        self.ChestSlotPos = [(0, 0)] * 25    
+        
+        self.NearChest = False
         self.widthStoneTile = rng.randint(20, 40)
         self.heightStoneTile = rng.randint(20, 40)
         self.RandomStoneColumn = rng.randint(0, self.Width - self.widthStoneTile)
@@ -57,6 +69,7 @@ class Generate():
         self.AlreadyLoaded = False
         self.lock = False
         self.Inventory = {}
+        self.ChestInventoryItems = {}
         self.Generate_random()
         self.GenerateLayer2()
         self.GenerateLayer3()
@@ -85,6 +98,10 @@ class Generate():
                 29: pygame.transform.rotate(self.StoneDoor, 180),
                 30: pygame.transform.rotate(self.StoneDoor, 270),
                         }
+        self.ItemIcons = {
+     "seed": pygame.image.load("TileSet/Seeds.png").convert_alpha() ,
+     "Wood":  pygame.image.load("TileSet/Wood.png").convert_alpha(),
+     "Stone": pygame.image.load("TileSet/Stone.png").convert_alpha(),}
         self.WallHitboxes = {wall_id: image.get_bounding_rect()for wall_id, image in {**self.WallImages, **self.WallImagesStone}.items()}
         self.MiniMapList = []
         self.MiniMap = pygame.Surface((self.Width* MiniTileSize[0] ,self.Height* MiniTileSize[1] ),pygame.SRCALPHA)
@@ -104,6 +121,8 @@ class Generate():
         self.MiniStoneFloor = pygame.image.load("TileSet/MiniMap/MiniStoneFloor.png").convert_alpha()
         self.MiniStoneRoof = pygame.image.load("TileSet/MiniMap/MiniRoof.png").convert_alpha()
         self.cHEST = pygame.image.load("TileSet/Chest.png").convert_alpha()
+        self.ChestInventory = pygame.image.load("TileSet/ChestInventory.png").convert_alpha()
+        self.MaterialChestList = {}
         self.ReadLayer()
         self.LoadMiniMap()
      
@@ -172,7 +191,7 @@ class Generate():
                  if distance < ValueAsATileBeing:
                      xList = int(x/64)
                      yList = int(y/64)
-                     if self.TileList[yList][xList] != 100 and self.TileList[yList+1][xList]  != 5 :
+                     if (self.TileList[yList][xList] != 100 and (yList + 1 >= len(self.TileList) or self.TileList[yList + 1][xList] != 5)):
                         screen.blit(self.Water,(x - camera.offset.x,y - camera.offset.y))
                         self.TileList[yList][xList] = -1
                  x += TileSize[0]
@@ -190,8 +209,20 @@ class Generate():
      def AddItem(self, item, amount=1):
         self.Inventory[item] = self.Inventory.get(item, 0) + amount
 
+     def AddItemToChest(self, item, amount=1):
+            self.ChestInventoryItems[item] = self.ChestInventoryItems.get(item, 0) + amount
+
      def HasItem(self, item, amount=1):
             return self.Inventory.get(item, 0) >= amount
+
+     def ExchangeToChest(self, item, amount=1):
+         if amount > 0 and self.RemoveItem(item, amount):
+            self.AddItemToChest(item, amount)
+            print(self.ChestInventoryItems)
+
+     def ExchangeToInventory(self, item, amount=1):
+              if amount > 0 and self.RemoveItemChest(item, amount):
+                 self.AddItem(item, amount)
 
      def RemoveItem(self, item, amount=1):
       if self.Inventory.get(item, 0) >= amount:
@@ -200,7 +231,15 @@ class Generate():
             del self.Inventory[item]
         return True
       return False
-     
+
+     def RemoveItemChest(self, item, amount=1):
+           if self.ChestInventoryItems.get(item, 0) >= amount:
+             self.ChestInventoryItems[item] -= amount
+             if self.ChestInventoryItems[item] == 0:
+                 del self.ChestInventoryItems[item]
+             return True
+           return False
+        
      def Load(self, screen , camera):
               CurrentTile = [0,0]
               CurrentImage = None
@@ -282,6 +321,7 @@ class Generate():
                     dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
                     if dist < self.DistanceHighLight :
                         Stone = False
+                        Chest = False
                         self.DistanceHighLight = dist
                         closest = (x, y)
                 if self.TileListLayer2[y][x] == 101 or self.TileListLayer2[y][x] == 102 :
@@ -289,6 +329,15 @@ class Generate():
                     dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
                     if dist < self.DistanceHighLight:
                         Stone = True
+                        Chest = False
+                        self.DistanceHighLight = dist
+                        closest = (x, y)
+                if self.TileListLayer2[y][x] == 40 or self.TileListLayer2[y][x] == 41 :
+                    self.TileListLayer2[y][x] = 40
+                    dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
+                    if dist < self.DistanceHighLight:
+                        Chest = True
+                        Stone = False
                         self.DistanceHighLight = dist
                         closest = (x, y)
 
@@ -297,10 +346,21 @@ class Generate():
             if Stone:
                 x, y = closest
                 self.TileListLayer2[y][x] = 102
+                self.NearChest = False
+                self.ViewingChest = False
+            elif Chest:
+                x, y = closest
+                self.TileListLayer2[y][x] = 41
+                self.NearChest = True
             else:
                 x, y = closest
                 self.TileList[y][x] = 12
                 self.TileList[y - 1][x] = 13
+                self.NearChest = False
+                self.ViewingChest = False
+        else:
+            self.NearChest = False
+            self.ViewingChest = False
     
      def GrowNow(self):
          for y, row in enumerate(self.TileList):
@@ -387,12 +447,18 @@ class Generate():
             screen.blit(Preview,(tileX * 64 - camera.offset.x,tileY * 64 - camera.offset.y))
 
      def PlaceBuild(self,camera):
-         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30 , 40) :
+         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30 ) :
              if not self.HasItem("Wood")  or self.CurrentBuild == -2:
                  return
-         if self.CurrentBuild in (34,33,32,31 , 40) :
+         if self.CurrentBuild in (34,33,32,31 ) :
              if not self.HasItem("Stone"):
                 return
+         if self.CurrentBuild == 40 :
+             if not self.HasItem("Wood", 10):
+                 return
+             if not self.HasItem("Stone", 5):
+                 return
+             
          mouseX, mouseY = pygame.mouse.get_pos()
          tileX = int((mouseX + camera.offset.x) // 64)
          tileY = int((mouseY + camera.offset.y) // 64)
@@ -425,14 +491,14 @@ class Generate():
              self.TileListLayer2[tileY][tileX] = 0
              self.TileListLayer3[tileY][tileX] = 0 
     
-         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30, 40) : 
-                if self.CurrentBuild == 40 :
-                    self.RemoveItem("Wood" , 2)
-                else :
+         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30) :
                     self.RemoveItem("Wood")
-         if self.CurrentBuild in (31 , 32 , 33, 34 , 40) : 
+         if self.CurrentBuild in (31 , 32 , 33, 34) : 
                 self.RemoveItem("Stone")
-     
+         if self.CurrentBuild == 40 :
+                self.RemoveItem("Wood" , 10)
+                self.RemoveItem("Stone" , 5)
+  
      def LoadLayer2(self, camera, screen):
       CurrentImage = 0 
       for y, row in enumerate(self.TileListLayer2):
@@ -445,6 +511,8 @@ class Generate():
                 CurrentImage = self.Stonelight
             if q == 40 :
                  CurrentImage = self.cHEST
+            if q == 41 :
+                 CurrentImage = self.ChestHighLight
             if q in self.WallImages:
                 screen.blit(self.WallImages[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
             elif q in self.DoorImages:
@@ -514,6 +582,7 @@ class Generate():
                       for x, q in enumerate(i):
                           if q != 0:
                             self.MiniMapList[y][x] = self.TileListLayer3[y][x]
+    
      def LoadMiniMap(self ,):
               CurrentTile = [0,0]
               CurrentImage = None
@@ -551,6 +620,7 @@ class Generate():
                      CurrentTile[0] += 64 
                  CurrentTile[1] += 64
                  CurrentTile[0] = 0
+    
      def UpdateMinimap(self, screen):
         x = screen.get_width() - self.MiniMap.get_width() - 20
         y = self.MiniMap.get_height() // 9 
@@ -559,5 +629,37 @@ class Generate():
         self.LoadMiniMap()
         screen.blit(self.MiniMap, (x,y))
         pygame.draw.rect(screen,(0, 0, 0),(x, y, self.MiniMap.get_width(), self.MiniMap.get_height()),3)      
-                   
+
+     def ChestDisplay(self, screen, Window):
+         col = 0
+         row = 0
+         if self.NearChest and self.ViewingChest:
+            items = list(self.ChestInventoryItems.items())
+            self.MaterialChestList.clear()
+            ChestX = Window - self.ChestInventory.get_width()
+            ChestY = self.ChestInventory.get_height() // 9
+            screen.blit(self.ChestInventory, (ChestX, ChestY))
+            self.YDistance  = (self.ChestInventory.get_height() -  self.ChestSlot1.get_height()*5 ) / 4
+            for i in range(0,5):
+                for q in range(0,5):
+                    index = i * 5 + q
+                    SlotX = ChestX + col * (self.ChestInventory.get_width() / 5) + 13
+                    SlotY= ChestY  + i * (self.ChestSlot1.get_height() + self.YDistance)
+                    slot = self.ChestSlots[index]
+                    slot.fill((80, 80, 80, 0)) 
+                    if index < len(items):
+                        self.MaterialChestList[i] = items[i][0]                    
+                        material, amount = items[index]
+                        icon = self.ItemIcons.get(material)
+                        if icon:
+                            slot.blit(icon, (10, 10))
+                        slot.blit(self.ChestFont.render(str(amount), True, (255, 255, 255)), (0, 0))
+                    screen.blit(slot, (SlotX, SlotY))
+                    self.ChestSlotPos[index] = (SlotX, SlotY)
+                    col += 1
+                row += 1
+                col = 0
+
+                
+        
               

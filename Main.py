@@ -136,7 +136,8 @@ class Inventory():
         self.YDistanceBuild  = (self.BuildGui.get_height() -  self.BuildSlot1.get_height()*7 ) / 8
         self.xSlotBuild  = (self.BuildGui.get_width() - self.BuildSlot1.get_width()) / 2
         self.SeedX = (self.InventorySlot1.get_width() - self.Seeds.get_width())/2 
-
+        
+        self.SlotMaterial = {}
      def DragForward(self,rect , target, Start , targetBuild):
           if DraggingForward:
             if rect.x < target:
@@ -164,6 +165,7 @@ class Inventory():
              screen.blit(self.UtilityGui , (self.GuiBuildsX ,self.GuiBuildsY ))
      def UpdateInventory(self):
          items = list(Map.Inventory.items())
+         self.SlotMaterial.clear() 
          self.rectInvetory.topleft = (self.rectBackPack.x - self.Inventory.get_width(),self.rectBackPack.y)
          self.rectBuilding.topleft = (self.rectBackPack.x + self.Builder.get_width(),self.rectBackPack.y)
          self.rectGui.topleft = (self.rectInvetory.x - self.BuildGui.get_width(),self.rectBackPack.y)
@@ -171,6 +173,7 @@ class Inventory():
             slot = getattr(self, f"InventorySlot{i+1}")
             slot.fill((0, 0, 0, 0))
             if i < len(items):
+                self.SlotMaterial[i] = items[i][0]
                 if items[i][0] == "seed":
                     draw_text(f"{Map.Inventory.get('seed', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
@@ -214,7 +217,7 @@ class World():
         self.Daytime = pygame.Surface((ScreenWidth, ScreenHeight),pygame.SRCALPHA)
         self.DaytimeState = 0
         self.LastTriggered = 0
-        self.DayDirection = 1
+        self.DayDirection = 10
 
     def UpdateDaytime(self):
         self.Daytime.fill((0, 0, 0, self.DaytimeState))
@@ -223,14 +226,14 @@ class World():
         Timer = pygame.time.get_ticks()
         sec = Timer/ 1000
         if sec >= self.LastTriggered:
-            self.LastTriggered = sec + 5
+            self.LastTriggered = sec + 20
             self.DaytimeState += self.DayDirection
         if self.DaytimeState >= 200:
                 self.DaytimeState = 200
                 self.DayDirection = -1
         elif self.DaytimeState <= 0:
                 self.DaytimeState = 0
-                self.DayDirection = 1
+                self.DayDirection = 10
         self.UpdateDaytime()
         screen.blit(self.Daytime, (0, 0))
 
@@ -249,7 +252,7 @@ def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y)) 
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest
     while Game:
         screen.fill("black")
         Map.Load(screen, Camera)
@@ -284,10 +287,24 @@ async def main():
         Map.CheckClose(player.pos)
         Wilderness.DrawDaytime(screen)
         Map.UpdateMinimap(screen)
+        Map.ChestDisplay(screen ,  ScreenWidth )
         if Building:
             inventory.DisplayDetails()
         for event in pygame.event.get():
             if event.type == pygame.MOUSEBUTTONDOWN:
+                if Map.ViewingChest:
+                    for i in range(7):
+                        pos = getattr(inventory, f"InventorySlotPos{i+1}")
+                        size = getattr(inventory, f"InventorySlot{i+1}").get_size()
+                        if pygame.Rect(pos, size).collidepoint(event.pos):
+                            material = inventory.SlotMaterial.get(i)      # None if the slot is empty
+                            if material == "seed":
+                                Map.ExchangeToChest("seed", Map.Inventory.get("seed", 0))
+                            if material == "Wood":
+                                Map.ExchangeToChest("Wood", Map.Inventory.get("Wood", 0))
+                            if material == "Stone":
+                                Map.ExchangeToChest("Stone", Map.Inventory.get("Stone", 0))
+                                                    
                 if event.button == 1 and Building:
                     Map.PlaceBuild(Camera)
                 if event.button == 1 and inventory.rectBackPack.collidepoint(event.pos):
@@ -352,6 +369,11 @@ async def main():
                 if event.key == pygame.K_0 and Building:
                  Map.CurrentBuild = -2
             if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_e:
+                    if Map.NearChest:
+                        Map.ViewingChest = not Map.ViewingChest
+                    else:
+                        Map.ViewingChest = False
                 if event.key == pygame.K_e:
                     Map.CutDown()
                     Map.MineStone()
