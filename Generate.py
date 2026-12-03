@@ -647,9 +647,9 @@ class Generate():
                     SlotY= ChestY  + i * (self.ChestSlot1.get_height() + self.YDistance)
                     slot = self.ChestSlots[index]
                     slot.fill((80, 80, 80, 0)) 
-                    if index < len(items):
-                        self.MaterialChestList[i] = items[i][0]                    
+                    if index < len(items):                 
                         material, amount = items[index]
+                        self.MaterialChestList[index] = material  
                         icon = self.ItemIcons.get(material)
                         if icon:
                             slot.blit(icon, (10, 10))

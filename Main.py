@@ -1,6 +1,5 @@
 #Main issues 
 #Add Chests 
-#add droping items 
 # add little sticks and rocks on the gorund
 # Make removal return items
 import pygame
@@ -297,13 +296,25 @@ async def main():
                         pos = getattr(inventory, f"InventorySlotPos{i+1}")
                         size = getattr(inventory, f"InventorySlot{i+1}").get_size()
                         if pygame.Rect(pos, size).collidepoint(event.pos):
-                            material = inventory.SlotMaterial.get(i)      # None if the slot is empty
+                            material = inventory.SlotMaterial.get(i)      
                             if material == "seed":
                                 Map.ExchangeToChest("seed", Map.Inventory.get("seed", 0))
                             if material == "Wood":
                                 Map.ExchangeToChest("Wood", Map.Inventory.get("Wood", 0))
                             if material == "Stone":
                                 Map.ExchangeToChest("Stone", Map.Inventory.get("Stone", 0))
+                if Map.ViewingChest:
+                    for i in range(25):
+                        pos = Map.ChestSlotPos[i]
+                        size = Map.ChestSlots[i].get_size()
+                        if pygame.Rect(pos, size).collidepoint(event.pos):
+                            material = Map.MaterialChestList.get(i)      
+                            if material == "seed":
+                                Map.ExchangeToInventory("seed", Map.ChestInventoryItems.get("seed", 0))
+                            if material == "Wood":
+                                Map.ExchangeToInventory("Wood", Map.ChestInventoryItems.get("Wood", 0))
+                            if material == "Stone":
+                                Map.ExchangeToInventory("Stone", Map.ChestInventoryItems.get("Stone", 0))
                                                     
                 if event.button == 1 and Building:
                     Map.PlaceBuild(Camera)
