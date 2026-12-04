@@ -52,7 +52,10 @@ class Generate():
         self.StoneDoor = pygame.image.load("TileSet/Stone_door.png").convert_alpha()
         self.StoneRoof = pygame.image.load("TileSet/StoneRoof.png").convert_alpha()
         self.ChestHighLight = pygame.image.load("TileSet/ChestHighLight.png").convert_alpha()
-        
+        self.Stick = pygame.image.load("TileSet/Stick.png").convert_alpha()
+        self.StickHighLight = pygame.image.load("TileSet/StickHighLight.png").convert_alpha()
+        self.Rock = pygame.image.load("TileSet/SmallRocks.png").convert_alpha()
+        self.RockHighLight = pygame.image.load("TileSet/SmallRocksHighLight.png").convert_alpha()
         self.ChestInventory = pygame.image.load("TileSet/ChestInventory.png").convert_alpha()
         self.ChestSlot1 = pygame.Surface((int((self.ChestInventory.get_width() / 1.3)/ 5), int(self.ChestInventory.get_height() / 7)),pygame.SRCALPHA)
         slotW = int((self.ChestInventory.get_width() / 1.3) / 5)
@@ -130,18 +133,32 @@ class Generate():
               for i in range(self.Height):
                   rows = []
                   for q in range(self.Width) :
-                      que  = rng.randint(0, 4)
-                      if que == 4 :
-                          qus  = rng.randint(1, 15)
-                          if qus == 1 :
-                             if i > 0 and self.TileList[i - 1][q] == 5 or  i > 0 and self.TileList[i - 1][q] == self.Height or  i > 0 and self.TileList[i - 1][q] == 100 or  i > 0 and self.TileList[i - 1][q] == -1 :
+                      que  = rng.randint(0, 7)
+                      if que == 5:
+                         rows.append(0)
+                      elif que == 6:
+                         qusing = rng.randint(1, 14)
+                         if qusing == 1:
+                             rows.append(6)
+                         else :
+                             rows.append(0)
+                      elif que == 7:
+                            qusing = rng.randint(1, 14)
+                            if qusing == 1:
+                                rows.append(7)
+                            else :
+                                rows.append(0)
+                      elif que == 4:
+                         qus = rng.randint(1, 15)
+                         if qus == 1:
+                             if i > 0 and self.TileList[i - 1][q] in (5, self.Height, 100, -1):
                                  rows.append(0)
                              else:
-                                rows.append(5)
-                          else :
-                              rows.append(0)
-                      else :
-                        rows.append(que)
+                                 rows.append(5)
+                         else:
+                             rows.append(0)
+                      else:
+                         rows.append(que)
                   self.TileList.append(rows)
     
      def GenerateLayer2(self):
@@ -259,6 +276,12 @@ class Generate():
                               CurrentImage = self.Grass1
                           else:
                               CurrentImage = self.Seed
+                      if q == 6 :
+                          CurrentImage = self.Stick
+                      if q == 7:
+                          CurrentImage = self.Rock
+                      if q == 8:
+                          CurrentImage = self.StickHighLight
                       if q == 10 :
                           CurrentImage = self.TreeDown
                       if q == 11 :
@@ -312,6 +335,7 @@ class Generate():
         self.DistanceHighLight = 30000
         closest = None
         Stone = False
+        Stick = False
         player_pos = pygame.math.Vector2(pos)
         for y, row in enumerate(self.TileList):
             for x, tile in enumerate(row):
@@ -322,6 +346,7 @@ class Generate():
                     if dist < self.DistanceHighLight :
                         Stone = False
                         Chest = False
+                        Stick = False
                         self.DistanceHighLight = dist
                         closest = (x, y)
                 if self.TileListLayer2[y][x] == 101 or self.TileListLayer2[y][x] == 102 :
@@ -330,6 +355,7 @@ class Generate():
                     if dist < self.DistanceHighLight:
                         Stone = True
                         Chest = False
+                        Stick = False
                         self.DistanceHighLight = dist
                         closest = (x, y)
                 if self.TileListLayer2[y][x] == 40 or self.TileListLayer2[y][x] == 41 :
@@ -338,8 +364,18 @@ class Generate():
                     if dist < self.DistanceHighLight:
                         Chest = True
                         Stone = False
+                        Stick = False
                         self.DistanceHighLight = dist
                         closest = (x, y)
+                if self.TileList[y][x] == 6 or self.TileList[y][x] == 8 :
+                                    self.TileList[y][x] = 6
+                                    dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
+                                    if dist < self.DistanceHighLight:
+                                        Chest = False
+                                        Stone = False
+                                        Stick = True
+                                        self.DistanceHighLight = dist
+                                        closest = (x, y)
 
                     
         if closest:
@@ -352,6 +388,11 @@ class Generate():
                 x, y = closest
                 self.TileListLayer2[y][x] = 41
                 self.NearChest = True
+            elif Stick:
+                x, y = closest
+                self.TileList[y][x] = 8
+                self.NearChest = False
+                self.ViewingChest = False
             else:
                 x, y = closest
                 self.TileList[y][x] = 12

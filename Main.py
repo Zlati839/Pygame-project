@@ -1,7 +1,13 @@
 #Main issues 
-#Add Chests 
 # add little sticks and rocks on the gorund
 # Make removal return items
+#Add chest to the minimap
+#Add the sticks and rocks to the minimap
+
+#Add camfires 
+#Remove glitched wood somehow idk
+#Add crafting and crafting tables <---- hard 
+#Make trees and rocks take 2 or more hits
 import pygame
 from sys import exit
 import math
