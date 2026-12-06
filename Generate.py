@@ -57,6 +57,9 @@ class Generate():
         self.Rock = pygame.image.load("TileSet/SmallRocks.png").convert_alpha()
         self.RockHighLight = pygame.image.load("TileSet/SmallRocksHighLight.png").convert_alpha()
         self.ChestInventory = pygame.image.load("TileSet/ChestInventory.png").convert_alpha()
+        self.ChestInventory = pygame.image.load("TileSet/ChestInventory.png").convert_alpha()
+        self.cHEST = pygame.image.load("TileSet/Chest.png").convert_alpha()
+        self.Campfire = pygame.image.load("TileSet/CampFire.png").convert_alpha()
         self.ChestSlot1 = pygame.Surface((int((self.ChestInventory.get_width() / 1.3)/ 5), int(self.ChestInventory.get_height() / 7)),pygame.SRCALPHA)
         slotW = int((self.ChestInventory.get_width() / 1.3) / 5)
         slotH = int(self.ChestInventory.get_height() / 7)
@@ -123,8 +126,9 @@ class Generate():
         self.MiniStone = pygame.image.load("TileSet/MiniMap/MiniRock.png").convert_alpha()
         self.MiniStoneFloor = pygame.image.load("TileSet/MiniMap/MiniStoneFloor.png").convert_alpha()
         self.MiniStoneRoof = pygame.image.load("TileSet/MiniMap/MiniRoof.png").convert_alpha()
-        self.cHEST = pygame.image.load("TileSet/Chest.png").convert_alpha()
-        self.ChestInventory = pygame.image.load("TileSet/ChestInventory.png").convert_alpha()
+        self.MiniChest = pygame.image.load("TileSet/MiniMap/MiniChest.png").convert_alpha()
+        self.MiniStick = pygame.image.load("TileSet/MiniMap/MiniStick.png").convert_alpha()
+        self.MiniRock = pygame.image.load("TileSet/MiniMap/MiniRockSmall.png").convert_alpha()
         self.MaterialChestList = {}
         self.ReadLayer()
         self.LoadMiniMap()
@@ -282,6 +286,8 @@ class Generate():
                           CurrentImage = self.Rock
                       if q == 8:
                           CurrentImage = self.StickHighLight
+                      if q == 9:
+                          CurrentImage = self.RockHighLight
                       if q == 10 :
                           CurrentImage = self.TreeDown
                       if q == 11 :
@@ -336,6 +342,7 @@ class Generate():
         closest = None
         Stone = False
         Stick = False
+        cobble = False
         player_pos = pygame.math.Vector2(pos)
         for y, row in enumerate(self.TileList):
             for x, tile in enumerate(row):
@@ -346,6 +353,7 @@ class Generate():
                     if dist < self.DistanceHighLight :
                         Stone = False
                         Chest = False
+                        cobble = False
                         Stick = False
                         self.DistanceHighLight = dist
                         closest = (x, y)
@@ -354,6 +362,7 @@ class Generate():
                     dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
                     if dist < self.DistanceHighLight:
                         Stone = True
+                        cobble = False
                         Chest = False
                         Stick = False
                         self.DistanceHighLight = dist
@@ -363,6 +372,7 @@ class Generate():
                     dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
                     if dist < self.DistanceHighLight:
                         Chest = True
+                        cobble = False
                         Stone = False
                         Stick = False
                         self.DistanceHighLight = dist
@@ -372,10 +382,21 @@ class Generate():
                                     dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
                                     if dist < self.DistanceHighLight:
                                         Chest = False
+                                        cobble = False
                                         Stone = False
                                         Stick = True
                                         self.DistanceHighLight = dist
                                         closest = (x, y)
+                if self.TileList[y][x] == 7 or self.TileList[y][x] == 9 :
+                        self.TileList[y][x] = 7
+                        dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
+                        if dist < self.DistanceHighLight:
+                            Chest = False
+                            Stone = False
+                            Stick = False
+                            cobble = True
+                            self.DistanceHighLight = dist
+                            closest = (x, y)
 
                     
         if closest:
@@ -391,6 +412,11 @@ class Generate():
             elif Stick:
                 x, y = closest
                 self.TileList[y][x] = 8
+                self.NearChest = False
+                self.ViewingChest = False
+            elif cobble :
+                x, y = closest
+                self.TileList[y][x] = 9
                 self.NearChest = False
                 self.ViewingChest = False
             else:
@@ -443,7 +469,17 @@ class Generate():
                     randomSeeds = rng.randint(1, 4)
                     self.AddItem("seed" , randomSeeds)
                     self.AddItem("Wood" , randomWood)
-
+     
+     def PickUp(self):
+             for y, row in enumerate(self.TileList):
+                 for x, tile in enumerate(row):
+                     if tile == 9 or tile == 8 :
+                         self.TileList[y][x] = 1
+                         if tile == 8:
+                            self.AddItem("Wood")
+                         if tile == 9:
+                            self.AddItem("Stone")      
+          
      def Plant(self , player):
          x = int(player.pos.x // 64)
          Xother = int((player.pos.x + player.width - 1) // 64)
@@ -482,6 +518,9 @@ class Generate():
               CurrentImage = self.StoneRoof
         elif self.CurrentBuild == 40 :
               CurrentImage = self.cHEST
+        elif self.CurrentBuild == 42:
+              print("aaaa")
+              CurrentImage = self.Campfire
         if not self.CurrentBuild == -2:
             Preview = CurrentImage.copy()
             Preview.set_alpha(120)
@@ -526,12 +565,27 @@ class Generate():
              if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30 or self.TileListLayer3[tileY-1][tileX] == 34 or self.TileListLayer3[tileY+1][tileX] == 34 or self.TileListLayer3[tileY][tileX -1] == 34 or self.TileListLayer3[tileY][tileX + 1] == 34:
                  self.TileListLayer3[tileY][tileX] = 34
          elif self.CurrentBuild == 40 :
-             self.TileListLayer2[tileY][tileX] = 40
+             if self.TileList[tileY][tileX] ==14 or self.TileList[tileY][tileX] == 31 :
+                self.TileListLayer2[tileY][tileX] = 40
+         elif self.CurrentBuild == 42 :
+                if self.TileList[tileY][tileX] == 0 or self.TileList[tileY][tileX] == 1 or self.TileList[tileY][tileX] == 2 or self.TileList[tileY][tileX] == 3  or self.TileList[tileY][tileX] == 4 :
+                    self.TileListLayer2[tileY][tileX] = 42
          elif self.CurrentBuild == -2 :
+             if self.TileList[tileY][tileX] in (14, 15, 16, 19, 30):
+                self.AddItem("Wood")
+             if self.TileListLayer2[tileY][tileX] in (14, 15, 16, 19, 30):
+                self.AddItem("Wood")
+             if self.TileList[tileY][tileX] in (31, 32, 33, 34):
+                self.RemoveItem("Stone")
+             if self.TileListLayer2[tileY][tileX] in (31, 32, 33, 34):
+                self.RemoveItem("Stone")
+             if self.TileListLayer2[tileY][tileX] == 40 :
+                 self.AddItem("Wood" , 10)
+                 self.AddItem("Stone" , 5)
              self.TileList[tileY][tileX] = 1
              self.TileListLayer2[tileY][tileX] = 0
              self.TileListLayer3[tileY][tileX] = 0 
-    
+        
          if self.CurrentBuild in (14 , 15 , 16 , 19 , 30) :
                     self.RemoveItem("Wood")
          if self.CurrentBuild in (31 , 32 , 33, 34) : 
@@ -554,6 +608,8 @@ class Generate():
                  CurrentImage = self.cHEST
             if q == 41 :
                  CurrentImage = self.ChestHighLight
+            if q == 42 :
+                 CurrentImage = self.Campfire
             if q in self.WallImages:
                 screen.blit(self.WallImages[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
             elif q in self.DoorImages:
@@ -657,6 +713,12 @@ class Generate():
                          CurrentImage = self.MiniWater
                      if q == 30:
                          CurrentImage = self.MiniRoof
+                     if  q == 6 or q == 8:
+                         CurrentImage = self.MiniStick
+                     if  q == 7 or q == 9:
+                         CurrentImage = self.MiniRock
+                     if  q == 40 or q == 41:
+                         CurrentImage = self.MiniChest
                      self.MiniMap.blit(CurrentImage, (x * MiniTileSize[0], y * MiniTileSize[1]))
                      CurrentTile[0] += 64 
                  CurrentTile[1] += 64
@@ -701,6 +763,22 @@ class Generate():
                 row += 1
                 col = 0
 
-                
+     def CampfireCords(self,  camera):
+        Campfires = []
+        for y, row in enumerate(self.TileListLayer2):
+                for x, q in enumerate(row):
+                   if q == 42:  # Campfire
+                     screenX = x * 64 + 32 - camera.offset.x
+                     screenY = y * 64 + 32 - camera.offset.y
+                     Campfires.append((screenX, screenY))
+        return Campfires
+     def DrawLight(self, screen, radius, camera, darkness_amount):
+        darkness = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+        darkness.fill((0, 0, 0, darkness_amount))
+        light = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+        for x, y in self.CampfireCords(camera):
+            pygame.draw.circle(light,(255, 255, 255, 255),(x, y),radius)
+        darkness.blit(light,(0, 0),special_flags=pygame.BLEND_RGBA_SUB)
+        screen.blit(darkness, (0, 0))           
         
               

@@ -1,9 +1,4 @@
 #Main issues 
-# add little sticks and rocks on the gorund
-# Make removal return items
-#Add chest to the minimap
-#Add the sticks and rocks to the minimap
-
 #Add camfires 
 #Remove glitched wood somehow idk
 #Add crafting and crafting tables <---- hard 
@@ -224,10 +219,8 @@ class World():
         self.LastTriggered = 0
         self.DayDirection = 10
 
-    def UpdateDaytime(self):
-        self.Daytime.fill((0, 0, 0, self.DaytimeState))
 
-    def DrawDaytime(self, screen):
+    def DaytimeThing(self):
         Timer = pygame.time.get_ticks()
         sec = Timer/ 1000
         if sec >= self.LastTriggered:
@@ -235,12 +228,11 @@ class World():
             self.DaytimeState += self.DayDirection
         if self.DaytimeState >= 200:
                 self.DaytimeState = 200
-                self.DayDirection = -1
+                self.DayDirection = -10
         elif self.DaytimeState <= 0:
                 self.DaytimeState = 0
                 self.DayDirection = 10
-        self.UpdateDaytime()
-        screen.blit(self.Daytime, (0, 0))
+
 
 
          
@@ -278,6 +270,8 @@ async def main():
         inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0 , inventory.LimitBuild)
         screen.blit(inventory.Inventory , inventory.rectInvetory)
         screen.blit(inventory.BuildGui, inventory.rectGui)
+        Wilderness.DaytimeThing()
+        Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState)
         inventory.UpdateInventory()
         inventory.DebugInventoryPositions()
         inventory.DebugBuildPositions()
@@ -290,7 +284,6 @@ async def main():
             draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
         Map.Grow()
         Map.CheckClose(player.pos)
-        Wilderness.DrawDaytime(screen)
         Map.UpdateMinimap(screen)
         Map.ChestDisplay(screen ,  ScreenWidth )
         if Building:
@@ -380,9 +373,11 @@ async def main():
                         Map.CurrentBuild = 33
                     if event.key == pygame.K_4 and Building:
                         Map.CurrentBuild = 34
-                if StoneMode:
+                if Utility:
                     if event.key == pygame.K_1 and Building:
                         Map.CurrentBuild = 40
+                    if event.key == pygame.K_2 and Building:
+                        Map.CurrentBuild = 42
                 if event.key == pygame.K_0 and Building:
                  Map.CurrentBuild = -2
             if event.type == pygame.KEYDOWN:
@@ -394,6 +389,7 @@ async def main():
                 if event.key == pygame.K_e:
                     Map.CutDown()
                     Map.MineStone()
+                    Map.PickUp()
                 if event.key == pygame.K_r and not Building:
                     Map.Plant(player)
                 if event.key == pygame.K_r and Building and Map.CurrentBuild == 15 or event.key == pygame.K_r and Building and Map.CurrentBuild == 19 or event.key == pygame.K_r and Building and Map.CurrentBuild == 32 or event.key == pygame.K_r and Building and Map.CurrentBuild == 33 :
