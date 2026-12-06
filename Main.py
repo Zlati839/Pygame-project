@@ -1,6 +1,4 @@
 #Main issues 
-#Add camfires 
-#Remove glitched wood somehow idk
 #Add crafting and crafting tables <---- hard 
 #Make trees and rocks take 2 or more hits
 import pygame
@@ -27,6 +25,7 @@ Started = True
 WoodMode = False
 StoneMode = False
 Utility = False
+LockWater = False
 #Player size and clock
 PlayerSize = (40, 40)
 clock = pygame.time.Clock()
@@ -78,7 +77,7 @@ class Player():
         self.pos.y += self.velocity_y * dt
         self.pos.x = max(0, min(self.pos.x, Map.Map_Width - self.width))
         self.pos.y = max(0, min(self.pos.y, Map.Map_Height - self.height))    
-        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest"):
+        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table"):
             self.pos = old_pos
             self.rect.topleft = self.pos
     def UpdatePlayer(self):
@@ -222,16 +221,16 @@ class World():
 
     def DaytimeThing(self):
         Timer = pygame.time.get_ticks()
-        sec = Timer/ 1000
-        if sec >= self.LastTriggered:
-            self.LastTriggered = sec + 20
-            self.DaytimeState += self.DayDirection
+        if Timer < self.LastTriggered:
+            return
+        self.LastTriggered = Timer + 20000
+        self.DaytimeState += self.DayDirection
         if self.DaytimeState >= 200:
-                self.DaytimeState = 200
-                self.DayDirection = -10
+            self.DaytimeState = 200
+            self.DayDirection = -10
         elif self.DaytimeState <= 0:
-                self.DaytimeState = 0
-                self.DayDirection = 10
+            self.DaytimeState = 0
+            self.DayDirection = 10
 
 
 
@@ -249,29 +248,35 @@ def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y)) 
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater
     while Game:
+        Map.ReadLayer(player)# Not problem
         screen.fill("black")
-        Map.Load(screen, Camera)
+        Map.Load(screen, Camera)# Not problem
         player.UpdatePlayer()
-        Map.GenerateStone()
+        if not LockWater : # Not Problem
+            Map.GenerateStone()
+            Map.GenerateWater(screen, Camera, False, 0)
+            Map.GenerateWater(screen, Camera, False, 1)
+            Map.GenerateWater(screen, Camera, True, 2)
+            Map.GenerateWater(screen, Camera, True, 3)
+            Map.GenerateWater(screen, Camera, True, 4)
+            LockWater = True
         if Started:
             Map.GrowNow()
             Started = False
-        Map.GenerateWater(screen, Camera, False, 0)
-        Map.GenerateWater(screen, Camera, False, 1)
-        Map.GenerateWater(screen, Camera, True, 2)
-        Map.GenerateWater(screen, Camera, True, 3)
-        Map.GenerateWater(screen, Camera, True, 4)
-        Map.LoadLayer2(Camera , screen)
-        screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
-        Map.LoadLayer3(Camera, screen)
-        Camera.camera_draw(Map)
+        Map.LoadLayer2(Camera , screen)#Not Problem
+        screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))#Not problem
+        Map.LoadLayer3(Camera, screen)#Not problem
+        Camera.camera_draw(Map)#Not
+        if Building:
+                    Map.draw_CurrentSelected(screen , (255,255,255) , Camera)
+                    draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
         inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0 , inventory.LimitBuild)
         screen.blit(inventory.Inventory , inventory.rectInvetory)
         screen.blit(inventory.BuildGui, inventory.rectGui)
-        Wilderness.DaytimeThing()
-        Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState)
+        #Wilderness.DaytimeThing()
+        #Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState)
         inventory.UpdateInventory()
         inventory.DebugInventoryPositions()
         inventory.DebugBuildPositions()
@@ -279,13 +284,11 @@ async def main():
         screen.blit(inventory.Builder , inventory.rectBuilding)
         #draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
         #draw_text(f"{Map.positiony}", big_font, (255,255,255), ScreenWidth / 2.3, 100, screen)
-        if Building:
-            Map.draw_CurrentSelected(screen , (255,255,255) , Camera)
-            draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
+        draw_text(f"FPS: {clock.get_fps():.0f}", big_font, (255, 255, 255), 10, ScreenHeight - 40, screen)
         Map.Grow()
         Map.CheckClose(player.pos)
-        Map.UpdateMinimap(screen)
         Map.ChestDisplay(screen ,  ScreenWidth )
+        Map.UpdateMinimap(screen , player)
         if Building:
             inventory.DisplayDetails()
         for event in pygame.event.get():
@@ -378,6 +381,8 @@ async def main():
                         Map.CurrentBuild = 40
                     if event.key == pygame.K_2 and Building:
                         Map.CurrentBuild = 42
+                    if event.key == pygame.K_3 and Building:
+                        Map.CurrentBuild = 43
                 if event.key == pygame.K_0 and Building:
                  Map.CurrentBuild = -2
             if event.type == pygame.KEYDOWN:
