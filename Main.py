@@ -26,6 +26,7 @@ WoodMode = False
 StoneMode = False
 Utility = False
 LockWater = False
+Booking = False
 #Player size and clock
 PlayerSize = (40, 40)
 clock = pygame.time.Clock()
@@ -210,45 +211,55 @@ class Inventory():
                       if i == 6 :
                           slot.blit(self.RemoveMode,(0,0))
                       screen.blit(slot, (x, y))
- 
+player = Player(100 , 100)
+Map = Generate(screen)
+Camera = Cameraa.Camera(player)
+inventory = Inventory()
+text_font = pygame.font.SysFont("None" , 30)
+tutorial_font = pygame.font.SysFont("None" , 30)
+big_font = pygame.font.SysFont("None", 40)    
+MASSIVE_font = pygame.font.SysFont("None", 80)
 class World():
     def __init__(self):
+        self.CurrentPage = 1
+        self.Page1 = pygame.image.load("TileSet/BookPage1.png").convert_alpha()
+        self.Page2 = pygame.image.load("TileSet/BookPage2.png").convert_alpha()
+        self.GuideBook = pygame.image.load("TileSet/GuideBook.png").convert_alpha()
+        self.x = Map.x + Map.MiniMap.get_width() - self.GuideBook.get_width()
+        self.y = Map.y + Map.MiniMap.get_height()
+        self.rectBook = self.GuideBook.get_rect(topleft = (self.x,self.y))
         self.Daytime = pygame.Surface((ScreenWidth, ScreenHeight),pygame.SRCALPHA)
         self.DaytimeState = 0
         self.LastTriggered = 0
         self.DayDirection = 10
-
-
+    def DisplayPage(self):
+        x = ScreenWidth / 2 - self.Page1.get_width() /2
+        y = ScreenHeight / 2 - self.Page1.get_height()/2
+        if self.CurrentPage == 1 :
+            screen.blit(self.Page1, (x , y))
+        if self.CurrentPage == 2 :
+            screen.blit(self.Page2, (x , y))
     def DaytimeThing(self):
         Timer = pygame.time.get_ticks()
-        if Timer < self.LastTriggered:
-            return
-        self.LastTriggered = Timer + 20000
-        self.DaytimeState += self.DayDirection
+        sec = Timer/ 1000
+        if sec >= self.LastTriggered:
+            self.LastTriggered = sec + 20
+            self.DaytimeState += self.DayDirection
         if self.DaytimeState >= 200:
-            self.DaytimeState = 200
-            self.DayDirection = -10
+                self.DaytimeState = 200
+                self.DayDirection = -10
         elif self.DaytimeState <= 0:
-            self.DaytimeState = 0
-            self.DayDirection = 10
+                self.DaytimeState = 0
+                self.DayDirection = 10  
 
-
-
-         
-player = Player(100 , 100)
-Map = Generate()
-Camera = Cameraa.Camera(player)
-inventory = Inventory()
 Wilderness = World()
-text_font = pygame.font.SysFont("None" , 30)
-tutorial_font = pygame.font.SysFont("None" , 30)
-big_font = pygame.font.SysFont("None", 40)    
-MASSIVE_font = pygame.font.SysFont("None", 80)  
 def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
-    screen.blit(img,(x,y)) 
+    screen.blit(img,(x,y))
+    
+     
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking 
     while Game:
         Map.ReadLayer(player)# Not problem
         screen.fill("black")
@@ -265,18 +276,18 @@ async def main():
         if Started:
             Map.GrowNow()
             Started = False
-        Map.LoadLayer2(Camera , screen)#Not Problem
-        screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))#Not problem
-        Map.LoadLayer3(Camera, screen)#Not problem
-        Camera.camera_draw(Map)#Not
+        Map.LoadLayer2(Camera , screen)
+        screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
+        Map.LoadLayer3(Camera, screen)
+        Camera.camera_draw(Map)
         if Building:
                     Map.draw_CurrentSelected(screen , (255,255,255) , Camera)
                     draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
         inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0 , inventory.LimitBuild)
         screen.blit(inventory.Inventory , inventory.rectInvetory)
         screen.blit(inventory.BuildGui, inventory.rectGui)
-        #Wilderness.DaytimeThing()
-        #Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState)
+        Wilderness.DaytimeThing()
+        Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState)
         inventory.UpdateInventory()
         inventory.DebugInventoryPositions()
         inventory.DebugBuildPositions()
@@ -287,8 +298,11 @@ async def main():
         draw_text(f"FPS: {clock.get_fps():.0f}", big_font, (255, 255, 255), 10, ScreenHeight - 40, screen)
         Map.Grow()
         Map.CheckClose(player.pos)
-        Map.ChestDisplay(screen ,  ScreenWidth )
         Map.UpdateMinimap(screen , player)
+        screen.blit(Wilderness.GuideBook , Wilderness.rectBook)
+        if Booking :
+            Wilderness.DisplayPage()
+        Map.ChestDisplay(screen ,  ScreenWidth )
         if Building:
             inventory.DisplayDetails()
         for event in pygame.event.get():
@@ -328,6 +342,10 @@ async def main():
                     DraggingForward = False
                     Inventoring = False
                     Building = not Building
+                elif event.button == 1 and Wilderness.rectBook.collidepoint(event.pos):
+                    Inventoring = False
+                    Building = False
+                    Booking = True
                 if event.button == 1:
                     if pygame.Rect(inventory.BuildSlotPos1,inventory.BuildSlot1.get_size()).collidepoint(event.pos):
                         Map.CurrentBuild = 14
@@ -352,9 +370,17 @@ async def main():
             if event.type == pygame.QUIT:
                 Game = False
             if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
+                if event.key == pygame.K_ESCAPE and not Booking:
                     Game = False
+                if event.key == pygame.K_e and Booking:
+                    Booking = False
             if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_RIGHT:
+                    if Wilderness.CurrentPage != 2:
+                        Wilderness.CurrentPage += 1 
+                if event.key == pygame.K_LEFT:
+                    if Wilderness.CurrentPage != 1:
+                        Wilderness.CurrentPage -= 1 
                 if event.key == pygame.K_0 and not Building:
                     Map.GrowAll()
             if event.type == pygame.KEYDOWN:

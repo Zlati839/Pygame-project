@@ -4,7 +4,7 @@ import random as rng
 TileSize = (64 , 64)
 MiniTileSize = (4 , 4)
 class Generate():
-     def __init__(self):
+     def __init__(self,screen):
         self.ChestFont = pygame.font.SysFont("None" , 30)
         self.ViewingChest = False
         self.RemoveBuilds = False
@@ -136,7 +136,8 @@ class Generate():
         self.MiniTable = pygame.image.load("TileSet/MiniMap/CraftMini.png").convert_alpha()
         self.MaterialChestList = {}
         self.LoadMiniMap()
-     
+        self.x = screen.get_width() - self.MiniMap.get_width() - 20
+        self.y = self.MiniMap.get_height() // 9
      def Generate_random(self):
               for i in range(self.Height):
                   rows = []
@@ -358,7 +359,7 @@ class Generate():
         Timer = pygame.time.get_ticks()
         sec = Timer/ 1000
         if sec >= self.LastTriggeredTimer2:
-            self.LastTriggeredTimer2 = sec + 1
+            self.LastTriggeredTimer2 = sec + 0.1
             self.DistanceHighLight = 30000
             Chest = False
             closest = None
@@ -576,10 +577,10 @@ class Generate():
             screen.blit(Preview,(tileX * 64 - camera.offset.x,tileY * 64 - camera.offset.y))
 
      def PlaceBuild(self,camera):
-         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30 ) :
+         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30,43 ) :
              if not self.HasItem("Wood")  or self.CurrentBuild == -2:
                  return
-         if self.CurrentBuild in (34,33,32,31 ) :
+         if self.CurrentBuild in (34,33,32,31,43) :
              if not self.HasItem("Stone"):
                 return
          if self.CurrentBuild == 42 :
@@ -646,9 +647,9 @@ class Generate():
              self.TileListLayer2[tileY][tileX] = 0
              self.TileListLayer3[tileY][tileX] = 0 
         
-         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30) :
+         if self.CurrentBuild in (14 , 15 , 16 , 19 , 30 , 43) :
                     self.RemoveItem("Wood")
-         if self.CurrentBuild in (31 , 32 , 33, 34) : 
+         if self.CurrentBuild in (31 , 32 , 33, 34 , 43) : 
                 self.RemoveItem("Stone")
          if self.CurrentBuild == 40 :
                 self.RemoveItem("Wood" , 10)
@@ -817,17 +818,17 @@ class Generate():
                  CurrentTile[0] = 0
     
      def UpdateMinimap(self, screen, player):
-        x = screen.get_width() - self.MiniMap.get_width() - 20
-        y = self.MiniMap.get_height() // 9
+        self.x = screen.get_width() - self.MiniMap.get_width() - 20
+        self.y = self.MiniMap.get_height() // 9
         Timer = pygame.time.get_ticks()
         sec = Timer/ 1000
         if sec >= self.LastTriggeredTimer:
-            self.LastTriggeredTimer = sec + 2  
+            self.LastTriggeredTimer = sec + 0.2  
             self.MiniMap.fill((0, 0, 0, 0))
             self.ReadLayer(player)
             self.LoadMiniMap()
-        screen.blit(self.MiniMap, (x,y))
-        pygame.draw.rect(screen,(0, 0, 0),(x, y, self.MiniMap.get_width(), self.MiniMap.get_height()),3)      
+        screen.blit(self.MiniMap, (self.x,self.y))
+        pygame.draw.rect(screen,(0, 0, 0),(self.x, self.y, self.MiniMap.get_width(), self.MiniMap.get_height()),3)      
 
      def ChestDisplay(self, screen, Window):
          col = 0
@@ -869,16 +870,14 @@ class Generate():
                      Campfires.append((screenX, screenY))
         return Campfires
     
-     def CampfireCords(self, camera):
-        Campfires = []
-        x0, y0, x1, y1 = self.VisibleRange(camera, screen=None)
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                if self.TileListLayer2[y][x] == 42:
-                    screenX = x * 64 + 32 - camera.offset.x
-                    screenY = y * 64 + 32 - camera.offset.y
-                    Campfires.append((int(screenX), int(screenY)))
-        return Campfires       
+     def DrawLight(self, screen, radius, camera, darkness_amount):
+        darkness = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+        darkness.fill((0, 0, 0, darkness_amount))
+        light = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+        for x, y in self.CampfireCords(camera):
+            pygame.draw.circle(light,(255, 255, 255, 255),(x, y),radius)
+        darkness.blit(light,(0, 0),special_flags=pygame.BLEND_RGBA_SUB)
+        screen.blit(darkness, (0, 0))           
 
      def VisibleRange(self, camera, screen):
         x0 = max(0, int(camera.offset.x // 64))
