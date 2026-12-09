@@ -1,4 +1,5 @@
 #Main issues 
+#Main Menu
 #Add crafting and crafting tables <---- hard 
 #Make trees and rocks take 2 or more hits
 import pygame
@@ -27,9 +28,12 @@ StoneMode = False
 Utility = False
 LockWater = False
 Booking = False
+Settings = False
+Paused = False
 #Player size and clock
 PlayerSize = (40, 40)
 clock = pygame.time.Clock()
+Playing = False
 
 class Player():
     def __init__(self , x, y):
@@ -81,6 +85,10 @@ class Player():
         if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table"):
             self.pos = old_pos
             self.rect.topleft = self.pos
+    def PlayerRespawn(self):
+        self.pos.x = self.SpawnX
+        self.pos.y = self.SpawnY
+        Map.Inventory.clear()
     def UpdatePlayer(self):
         self.UserInput()
         self.UpdatePos()
@@ -211,7 +219,7 @@ class Inventory():
                       if i == 6 :
                           slot.blit(self.RemoveMode,(0,0))
                       screen.blit(slot, (x, y))
-player = Player(100 , 100)
+player = Player(ScreenWidth/2,ScreenHeight/2)
 Map = Generate(screen)
 Camera = Cameraa.Camera(player)
 inventory = Inventory()
@@ -228,7 +236,6 @@ class World():
         self.x = Map.x + Map.MiniMap.get_width() - self.GuideBook.get_width()
         self.y = Map.y + Map.MiniMap.get_height()
         self.rectBook = self.GuideBook.get_rect(topleft = (self.x,self.y))
-        self.Daytime = pygame.Surface((ScreenWidth, ScreenHeight),pygame.SRCALPHA)
         self.DaytimeState = 0
         self.LastTriggered = 0
         self.DayDirection = 10
@@ -251,183 +258,259 @@ class World():
         elif self.DaytimeState <= 0:
                 self.DaytimeState = 0
                 self.DayDirection = 10  
+class Mains():
+    def __init__(self):
+        self.PlayPause = pygame.image.load("TileSet/PlayPaused.png").convert_alpha()
+        self.QuitPause = pygame.image.load("TileSet/QuitPaused.png").convert_alpha()
+        self.MenuPause = pygame.image.load("TileSet/MenuPaused.png").convert_alpha()
+        self.PlayPauseRects = self.PlayPause.get_rect(topleft = (ScreenWidth / 2.45,ScreenHeight/4))
+        self.MenuPauseRects = self.MenuPause.get_rect(topleft = (ScreenWidth / 2.45,ScreenHeight/2.6))
+        self.QuitPausedRects = self.MenuPause.get_rect(topleft = (ScreenWidth / 2.45,ScreenHeight/1.9))
+        self.Pausebg = pygame.Surface((ScreenWidth, ScreenHeight),pygame.SRCALPHA)
+        self.Pausebg.fill((0, 0, 0, 125))
+        self.quit = pygame.image.load("TileSet/Quit.png").convert_alpha()
+        self.Settings = pygame.image.load("TileSet/Settings.png").convert_alpha()
+        self.Background = pygame.image.load("TileSet/MenuBackground.png").convert_alpha()
+        self.Title = pygame.image.load("TileSet/MenuTitle.png").convert_alpha()
+        self.Play = pygame.image.load("TileSet/Play.png").convert_alpha()
+        self.titleX = ScreenWidth - self.Title.get_width()*2
+        self.titleY = 0 + self.Title.get_height()
+        self.PlayX = self.titleX + self.Play.get_width()/ 2.5
+        self.PlayY = self.titleY + self.Title.get_height() + self.Play.get_height()
+        self.SettingsY = self.PlayY + self.Play.get_height()
+        self.QuitY = self.SettingsY + self.Play.get_height()
+        self.PlayRect = self.Play.get_rect(topleft=(self.PlayX, self.PlayY))
+        self.SettingsRect = self.Play.get_rect(topleft=(self.PlayX, self.SettingsY +self.Play.get_height() /3 ))
+        self.QuitsRect = self.Play.get_rect(topleft=(self.PlayX, self.QuitY + self.Play.get_height() /1.5 ))
 
 Wilderness = World()
+Menus = Mains()
+
 def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y))
-    
+
+def Restart():
+    global LockWater
+    LockWater = False
+    player.PlayerRespawn()
+    Map.Regenerate()
+    Map.GenerateStone()
+    Map.GrowNow()
+    Wilderness = 0
      
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking 
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused
     while Game:
-        Map.ReadLayer(player)# Not problem
-        screen.fill("black")
-        Map.Load(screen, Camera)# Not problem
-        player.UpdatePlayer()
-        if not LockWater : # Not Problem
-            Map.GenerateStone()
-            Map.GenerateWater(screen, Camera, False, 0)
-            Map.GenerateWater(screen, Camera, False, 1)
-            Map.GenerateWater(screen, Camera, True, 2)
-            Map.GenerateWater(screen, Camera, True, 3)
-            Map.GenerateWater(screen, Camera, True, 4)
-            LockWater = True
-        if Started:
-            Map.GrowNow()
-            Started = False
-        Map.LoadLayer2(Camera , screen)
-        screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
-        Map.LoadLayer3(Camera, screen)
-        Camera.camera_draw(Map)
-        if Building:
+        if Playing :
+            Map.ReadLayer(player)# Not problem
+            if not Paused :
+                screen.fill("black")
+            Map.Load(screen, Camera)# Not problem
+            if not Paused:
+                player.UpdatePlayer()
+            if not LockWater : # Not Problem
+                Map.GenerateWater(screen, Camera, False, 0)
+                Map.GenerateWater(screen, Camera, False, 1)
+                Map.GenerateWater(screen, Camera, True, 2)
+                Map.GenerateWater(screen, Camera, True, 3)
+                Map.GenerateWater(screen, Camera, True, 4)
+                LockWater = True
+            if Started:
+                Map.GrowNow()
+                Started = False
+            Map.LoadLayer2(Camera , screen)
+            screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
+            Map.LoadLayer3(Camera, screen)
+            Camera.camera_draw(Map)
+            if Building:
                     Map.draw_CurrentSelected(screen , (255,255,255) , Camera)
                     draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
-        inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0 , inventory.LimitBuild)
-        screen.blit(inventory.Inventory , inventory.rectInvetory)
-        screen.blit(inventory.BuildGui, inventory.rectGui)
-        Wilderness.DaytimeThing()
-        Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState)
-        inventory.UpdateInventory()
-        inventory.DebugInventoryPositions()
-        inventory.DebugBuildPositions()
-        screen.blit(inventory.BackPack , inventory.rectBackPack)
-        screen.blit(inventory.Builder , inventory.rectBuilding)
-        #draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
-        #draw_text(f"{Map.positiony}", big_font, (255,255,255), ScreenWidth / 2.3, 100, screen)
-        draw_text(f"FPS: {clock.get_fps():.0f}", big_font, (255, 255, 255), 10, ScreenHeight - 40, screen)
-        Map.Grow()
-        Map.CheckClose(player.pos)
-        Map.UpdateMinimap(screen , player)
-        screen.blit(Wilderness.GuideBook , Wilderness.rectBook)
-        if Booking :
-            Wilderness.DisplayPage()
-        Map.ChestDisplay(screen ,  ScreenWidth )
-        if Building:
-            inventory.DisplayDetails()
-        for event in pygame.event.get():
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                if Map.ViewingChest:
-                    for i in range(7):
-                        pos = getattr(inventory, f"InventorySlotPos{i+1}")
-                        size = getattr(inventory, f"InventorySlot{i+1}").get_size()
-                        if pygame.Rect(pos, size).collidepoint(event.pos):
-                            material = inventory.SlotMaterial.get(i)      
-                            if material == "seed":
-                                Map.ExchangeToChest("seed", Map.Inventory.get("seed", 0))
-                            if material == "Wood":
-                                Map.ExchangeToChest("Wood", Map.Inventory.get("Wood", 0))
-                            if material == "Stone":
-                                Map.ExchangeToChest("Stone", Map.Inventory.get("Stone", 0))
-                if Map.ViewingChest:
-                    for i in range(25):
-                        pos = Map.ChestSlotPos[i]
-                        size = Map.ChestSlots[i].get_size()
-                        if pygame.Rect(pos, size).collidepoint(event.pos):
-                            material = Map.MaterialChestList.get(i)      
-                            if material == "seed":
-                                Map.ExchangeToInventory("seed", Map.ChestInventoryItems.get("seed", 0))
-                            if material == "Wood":
-                                Map.ExchangeToInventory("Wood", Map.ChestInventoryItems.get("Wood", 0))
-                            if material == "Stone":
-                                Map.ExchangeToInventory("Stone", Map.ChestInventoryItems.get("Stone", 0))
+            inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0 , inventory.LimitBuild)
+            screen.blit(inventory.Inventory , inventory.rectInvetory)
+            screen.blit(inventory.BuildGui, inventory.rectGui)
+            if not Paused:
+                Wilderness.DaytimeThing()
+                Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState)
+            inventory.UpdateInventory()
+            inventory.DebugInventoryPositions()
+            inventory.DebugBuildPositions()
+            screen.blit(inventory.BackPack , inventory.rectBackPack)
+            screen.blit(inventory.Builder , inventory.rectBuilding)
+            #draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
+            #draw_text(f"{Map.positiony}", big_font, (255,255,255), ScreenWidth / 2.3, 100, screen)
+            draw_text(f"FPS: {clock.get_fps():.0f}", big_font, (255, 255, 255), 10, ScreenHeight - 40, screen)
+            if not Paused:
+                Map.Grow()
+            Map.CheckClose(player.pos)
+            Map.UpdateMinimap(screen , player)
+            screen.blit(Wilderness.GuideBook , Wilderness.rectBook)
+            if Booking :
+                Wilderness.DisplayPage()
+            Map.ChestDisplay(screen ,  ScreenWidth )
+            if Building:
+                inventory.DisplayDetails()
+            if Paused:
+                screen.blit(Menus.Pausebg,(0,0))
+                draw_text("Paused", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
+                screen.blit(Menus.PlayPause, Menus.PlayPauseRects)
+                screen.blit(Menus.MenuPause,Menus.MenuPauseRects)
+                screen.blit(Menus.QuitPause , Menus.QuitPausedRects)
+
+            for event in pygame.event.get():
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    if Map.ViewingChest:
+                        for i in range(7):
+                            pos = getattr(inventory, f"InventorySlotPos{i+1}")
+                            size = getattr(inventory, f"InventorySlot{i+1}").get_size()
+                            if pygame.Rect(pos, size).collidepoint(event.pos):
+                                material = inventory.SlotMaterial.get(i)      
+                                if material == "seed":
+                                    Map.ExchangeToChest("seed", Map.Inventory.get("seed", 0))
+                                if material == "Wood":
+                                    Map.ExchangeToChest("Wood", Map.Inventory.get("Wood", 0))
+                                if material == "Stone":
+                                    Map.ExchangeToChest("Stone", Map.Inventory.get("Stone", 0))
+                    if Map.ViewingChest:
+                        for i in range(25):
+                            pos = Map.ChestSlotPos[i]
+                            size = Map.ChestSlots[i].get_size()
+                            if pygame.Rect(pos, size).collidepoint(event.pos):
+                                material = Map.MaterialChestList.get(i)      
+                                if material == "seed":
+                                    Map.ExchangeToInventory("seed", Map.ChestInventoryItems.get("seed", 0))
+                                if material == "Wood":
+                                    Map.ExchangeToInventory("Wood", Map.ChestInventoryItems.get("Wood", 0))
+                                if material == "Stone":
+                                    Map.ExchangeToInventory("Stone", Map.ChestInventoryItems.get("Stone", 0))
                                                     
-                if event.button == 1 and Building:
-                    Map.PlaceBuild(Camera)
-                if event.button == 1 and inventory.rectBackPack.collidepoint(event.pos):
-                    DraggingForward = not DraggingForward 
-                    Inventoring = True
-                    Building = False
-                elif event.button == 1 and inventory.rectBuilding.collidepoint(event.pos):
-                    DraggingForward = False
-                    Inventoring = False
-                    Building = not Building
-                elif event.button == 1 and Wilderness.rectBook.collidepoint(event.pos):
-                    Inventoring = False
-                    Building = False
-                    Booking = True
-                if event.button == 1:
-                    if pygame.Rect(inventory.BuildSlotPos1,inventory.BuildSlot1.get_size()).collidepoint(event.pos):
-                        Map.CurrentBuild = 14
-                        WoodMode = True
-                        StoneMode = False
-                    elif pygame.Rect(inventory.BuildSlotPos2,inventory.BuildSlot2.get_size()).collidepoint(event.pos):
-                        Map.CurrentBuild = 31
-                        StoneMode = True
-                        WoodMode = False
-                        Utility = False
-                    elif pygame.Rect(inventory.BuildSlotPos3,inventory.BuildSlot3.get_size()).collidepoint(event.pos):
-                        Map.CurrentBuild = 40
-                        StoneMode = False
-                        WoodMode = False
-                        Utility = True
-                    elif pygame.Rect(inventory.BuildSlotPos7,inventory.BuildSlot7.get_size()).collidepoint(event.pos):
-                        Map.CurrentBuild = -2
-                        StoneMode = False
-                        WoodMode = False
-                        Utility = False
+                    if event.button == 1 and Building:
+                        Map.PlaceBuild(Camera)
+                    if event.button == 1 and Menus.PlayPauseRects.collidepoint(event.pos) and Paused:
+                        Paused = False
+                    if event.button == 1 and Menus.QuitPausedRects.collidepoint(event.pos) and Paused:
+                        Game = False
+                    if event.button == 1 and Menus.MenuPauseRects.collidepoint(event.pos) and Paused:
+                        Playing = False
+                        Paused = False
+                    if event.button == 1 and inventory.rectBackPack.collidepoint(event.pos) and not Paused:
+                        DraggingForward = not DraggingForward 
+                        Inventoring = True
+                        Building = False
+                    elif event.button == 1 and inventory.rectBuilding.collidepoint(event.pos) and not Paused:
+                        DraggingForward = False
+                        Inventoring = False
+                        Building = not Building
+                    elif event.button == 1 and Wilderness.rectBook.collidepoint(event.pos) and not Paused:
+                        Inventoring = False
+                        Building = False
+                        Booking = True
+                    if event.button == 1:
+                        if pygame.Rect(inventory.BuildSlotPos1,inventory.BuildSlot1.get_size()).collidepoint(event.pos) and not Paused:
+                            Map.CurrentBuild = 14
+                            WoodMode = True
+                            StoneMode = False
+                        elif pygame.Rect(inventory.BuildSlotPos2,inventory.BuildSlot2.get_size()).collidepoint(event.pos) and not Paused:
+                            Map.CurrentBuild = 31
+                            StoneMode = True
+                            WoodMode = False
+                            Utility = False
+                        elif pygame.Rect(inventory.BuildSlotPos3,inventory.BuildSlot3.get_size()).collidepoint(event.pos) and not Paused:
+                            Map.CurrentBuild = 40
+                            StoneMode = False
+                            WoodMode = False
+                            Utility = True
+                        elif pygame.Rect(inventory.BuildSlotPos7,inventory.BuildSlot7.get_size()).collidepoint(event.pos) and not Paused:
+                            Map.CurrentBuild = -2
+                            StoneMode = False
+                            WoodMode = False
+                            Utility = False
                     
-            if event.type == pygame.QUIT:
-                Game = False
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE and not Booking:
+                if event.type == pygame.QUIT:
                     Game = False
-                if event.key == pygame.K_e and Booking:
-                    Booking = False
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_RIGHT:
-                    if Wilderness.CurrentPage != 2:
-                        Wilderness.CurrentPage += 1 
-                if event.key == pygame.K_LEFT:
-                    if Wilderness.CurrentPage != 1:
-                        Wilderness.CurrentPage -= 1 
-                if event.key == pygame.K_0 and not Building:
-                    Map.GrowAll()
-            if event.type == pygame.KEYDOWN:
-                if WoodMode:
-                    if event.key == pygame.K_1 and Building:
-                        Map.CurrentBuild = 14
-                    if event.key == pygame.K_2 and Building:
-                        Map.CurrentBuild = 15
-                    if event.key == pygame.K_3 and Building:
-                        Map.CurrentBuild = 19
-                    if event.key == pygame.K_4 and Building:
-                        Map.CurrentBuild = 30
-                if StoneMode:
-                    if event.key == pygame.K_1 and Building:
-                        Map.CurrentBuild = 31
-                    if event.key == pygame.K_2 and Building:
-                        Map.CurrentBuild = 32
-                    if event.key == pygame.K_3 and Building:
-                        Map.CurrentBuild = 33
-                    if event.key == pygame.K_4 and Building:
-                        Map.CurrentBuild = 34
-                if Utility:
-                    if event.key == pygame.K_1 and Building:
-                        Map.CurrentBuild = 40
-                    if event.key == pygame.K_2 and Building:
-                        Map.CurrentBuild = 42
-                    if event.key == pygame.K_3 and Building:
-                        Map.CurrentBuild = 43
-                if event.key == pygame.K_0 and Building:
-                 Map.CurrentBuild = -2
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_e:
-                    if Map.NearChest:
-                        Map.ViewingChest = not Map.ViewingChest
-                    else:
-                        Map.ViewingChest = False
-                if event.key == pygame.K_e:
-                    Map.CutDown()
-                    Map.MineStone()
-                    Map.PickUp()
-                if event.key == pygame.K_r and not Building:
-                    Map.Plant(player)
-                if event.key == pygame.K_r and Building and Map.CurrentBuild == 15 or event.key == pygame.K_r and Building and Map.CurrentBuild == 19 or event.key == pygame.K_r and Building and Map.CurrentBuild == 32 or event.key == pygame.K_r and Building and Map.CurrentBuild == 33 :
-                    Map.WallRotation = (Map.WallRotation + 90) % 360
-                    print(Map.WallRotation)
-                if event.key == pygame.K_b:
-                    Building = not Building
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE :
+                        Paused = True
+                    if event.key == pygame.K_e and Booking:
+                        Booking = False
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_RIGHT:
+                        if Wilderness.CurrentPage != 2:
+                            Wilderness.CurrentPage += 1 
+                    if event.key == pygame.K_LEFT:
+                        if Wilderness.CurrentPage != 1:
+                            Wilderness.CurrentPage -= 1 
+                    if event.key == pygame.K_0 and not Building and not Paused:
+                        Map.GrowAll()
+                if event.type == pygame.KEYDOWN:
+                    if WoodMode:
+                        if event.key == pygame.K_1 and Building:
+                            Map.CurrentBuild = 14
+                        if event.key == pygame.K_2 and Building:
+                            Map.CurrentBuild = 15
+                        if event.key == pygame.K_3 and Building:
+                            Map.CurrentBuild = 19
+                        if event.key == pygame.K_4 and Building:
+                            Map.CurrentBuild = 30
+                    if StoneMode:
+                        if event.key == pygame.K_1 and Building:
+                            Map.CurrentBuild = 31
+                        if event.key == pygame.K_2 and Building:
+                            Map.CurrentBuild = 32
+                        if event.key == pygame.K_3 and Building:
+                            Map.CurrentBuild = 33
+                        if event.key == pygame.K_4 and Building:
+                            Map.CurrentBuild = 34
+                    if Utility:
+                        if event.key == pygame.K_1 and Building:
+                            Map.CurrentBuild = 40
+                        if event.key == pygame.K_2 and Building:
+                            Map.CurrentBuild = 42
+                        if event.key == pygame.K_3 and Building:
+                            Map.CurrentBuild = 43
+                    if event.key == pygame.K_0 and Building:
+                        Map.CurrentBuild = -2
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_e:
+                        if Map.NearChest:
+                            Map.ViewingChest = not Map.ViewingChest
+                        else:
+                            Map.ViewingChest = False
+                    if event.key == pygame.K_e and not Paused:
+                        Map.CutDown()
+                        Map.MineStone()
+                        Map.PickUp()
+                    if event.key == pygame.K_r and not Building and not Paused:
+                        Map.Plant(player)
+                    if event.key == pygame.K_r and Building and Map.CurrentBuild == 15 or event.key == pygame.K_r and Building and Map.CurrentBuild == 19 or event.key == pygame.K_r and Building and Map.CurrentBuild == 32 or event.key == pygame.K_r and Building and Map.CurrentBuild == 33 :
+                        Map.WallRotation = (Map.WallRotation + 90) % 360
+                        print(Map.WallRotation)
+                    if event.key == pygame.K_b:
+                        Building = not Building
+        elif Settings:
+            screen.fill("black")
+        else: 
+            Background = pygame.transform.scale(Menus.Background,screen.get_size())
+            Title = pygame.transform.smoothscale(Menus.Title,(int(Menus.Title.get_width() * 1.5),int(Menus.Title.get_height() * 1.5)))
+            screen.blit(Background,(0,0))
+            screen.blit(Title, (Menus.titleX, Menus.titleY))
+            screen.blit(Menus.Play , (Menus.PlayX , Menus.PlayY))
+            screen.blit(Menus.Settings ,Menus.SettingsRect)
+            screen.blit(Menus.quit ,Menus.QuitsRect)
+            for event in pygame.event.get():
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    if event.button == 1 and Menus.PlayRect.collidepoint(event.pos):
+                        Playing = True
+                        Restart()
+                    if event.button == 1 and Menus.SettingsRect.collidepoint(event.pos):
+                        Settings = True
+                    if event.button == 1 and Menus.QuitsRect.collidepoint(event.pos):
+                        Game = False
+                if event.type == pygame.QUIT:
+                    Game = False
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE :
+                            Game = False
         pygame.display.update()
         await asyncio.sleep(0)
 asyncio.run(main())

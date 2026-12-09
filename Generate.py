@@ -78,9 +78,6 @@ class Generate():
         self.lock = False
         self.Inventory = {}
         self.ChestInventoryItems = {}
-        self.Generate_random()
-        self.GenerateLayer2()
-        self.GenerateLayer3()
         self.Inside = False
         self.WallImages = {
                 15: self.WallUp,
@@ -135,9 +132,24 @@ class Generate():
         self.MiniCampFire = pygame.image.load("TileSet/MiniMap/FirePlace.png").convert_alpha()
         self.MiniTable = pygame.image.load("TileSet/MiniMap/CraftMini.png").convert_alpha()
         self.MaterialChestList = {}
-        self.LoadMiniMap()
         self.x = screen.get_width() - self.MiniMap.get_width() - 20
         self.y = self.MiniMap.get_height() // 9
+        self.Regenerate()
+     def Regenerate(self):
+         self.widthStoneTile = rng.randint(20, 40)
+         self.heightStoneTile = rng.randint(20, 40)
+         self.RandomStoneColumn = rng.randint(0, self.Width - self.widthStoneTile)
+         self.RandomStoneRow = rng.randint(0, self.Height - self.heightStoneTile)
+         self.WaterPositions = {}
+         self.TileList.clear()
+         self.TileListLayer2.clear()
+         self.TileListLayer3.clear()
+         self.Generate_random()
+         self.GenerateLayer2()
+         self.GenerateLayer3()
+         self.LoadMiniMap()
+         self.GrowAll()
+     
      def Generate_random(self):
               for i in range(self.Height):
                   rows = []
