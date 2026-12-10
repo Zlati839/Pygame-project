@@ -131,10 +131,24 @@ class Generate():
         self.MiniPlayer = pygame.image.load("TileSet/MiniMap/MiniPlayer.png").convert_alpha()
         self.MiniCampFire = pygame.image.load("TileSet/MiniMap/FirePlace.png").convert_alpha()
         self.MiniTable = pygame.image.load("TileSet/MiniMap/CraftMini.png").convert_alpha()
+        self.TreeHitUp = pygame.image.load("TileSet/TreeUpHit.png").convert_alpha()
+        self.TreeHitDown = pygame.image.load("TileSet/HitTreeDown.png").convert_alpha()
+        self.StoneHit = pygame.image.load("TileSet/StoneHit.png").convert_alpha()
         self.MaterialChestList = {}
         self.x = screen.get_width() - self.MiniMap.get_width() - 20
         self.y = self.MiniMap.get_height() // 9
         self.Regenerate()
+        
+        self.health = 3 
+        self.TreesHealth = {}
+        self.Hit = False
+        self.HitDuration = 100
+
+        self.StoneHealth = {}
+        self.HitStone = False
+        self.HitStoneDuration = 100
+        self.CloseTOCrafting = False
+     
      def Regenerate(self):
          self.widthStoneTile = rng.randint(20, 40)
          self.heightStoneTile = rng.randint(20, 40)
@@ -144,12 +158,13 @@ class Generate():
          self.TileList.clear()
          self.TileListLayer2.clear()
          self.TileListLayer3.clear()
+         self.TreesHealth = {}
          self.Generate_random()
          self.GenerateLayer2()
          self.GenerateLayer3()
          self.LoadMiniMap()
          self.GrowAll()
-     
+         
      def Generate_random(self):
               for i in range(self.Height):
                   rows = []
@@ -241,6 +256,7 @@ class Generate():
             for x, tile in enumerate(row):
                 if tile == 5:
                     if y > 0 and not self.TileList[y - 1][x] == -1 :
+                        self.TreesHealth[(x, y)] = 3
                         self.TileList[y][x] = 10
                         self.TileList[y - 1][x] = 11
     
@@ -318,10 +334,16 @@ class Generate():
                           CurrentImage = self.TreeDown
                       if q == 11 :
                           CurrentImage = self.TreeUP
-                      if q == 12 :
-                          CurrentImage = self.TreeDownlight
-                      if q == 13 :
-                          CurrentImage = self.TreeUPlight
+                      if q == 12:
+                            if self.Hit and pygame.time.get_ticks() - self.HitTimer < self.HitDuration:
+                                CurrentImage = self.TreeHitDown
+                            else:
+                                CurrentImage = self.TreeDownlight
+                      if q == 13:
+                            if self.Hit and pygame.time.get_ticks() - self.HitTimer < self.HitDuration:
+                                CurrentImage = self.TreeHitUp
+                            else:
+                                CurrentImage = self.TreeUPlight
                       if q == 14:
                           CurrentImage = self.FloorWood
                       if q == 31 :
@@ -451,26 +473,31 @@ class Generate():
                             Stick = False
                             cobble = False
                             Table = True
+                            self.CloseTOCrafting = True
                             self.DistanceHighLight = dist
                             closest = (x, y)
 
                     
             if closest:
                 if Stone:
+                    self.CloseTOCrafting = False
                     x, y = closest
                     self.TileListLayer2[y][x] = 102
                     self.NearChest = False
                     self.ViewingChest = False
                 elif Chest:
+                    self.CloseTOCrafting = False
                     x, y = closest
                     self.TileListLayer2[y][x] = 41
                     self.NearChest = True
                 elif Stick:
+                    self.CloseTOCrafting = False
                     x, y = closest
                     self.TileList[y][x] = 8
                     self.NearChest = False
                     self.ViewingChest = False
                 elif cobble :
+                    self.CloseTOCrafting = False
                     x, y = closest
                     self.TileList[y][x] = 9
                     self.NearChest = False
@@ -481,12 +508,14 @@ class Generate():
                     self.NearChest = False
                     self.ViewingChest = False
                 else:
+                    self.CloseTOCrafting = False
                     x, y = closest
                     self.TileList[y][x] = 12
                     self.TileList[y - 1][x] = 13
                     self.NearChest = False
                     self.ViewingChest = False
             else:
+                self.CloseTOCrafting = False
                 self.NearChest = False
                 self.ViewingChest = False
     
@@ -496,11 +525,13 @@ class Generate():
                              if tile == 5:
                                  Chance = rng.randint(1, 4)
                                  if Chance == 2:
+                                     self.TreesHealth[(x, y)] = self.health
                                      self.TileList[y][x] = 10
                                      self.TileList[y - 1][x] = 11
                              if tile == 100:
                                  Chance = rng.randint(1, 15)
                                  if Chance == 2:
+                                     self.StoneHealth[(x,y)] = self.health
                                      self.TileListLayer2[y][x] = 101
      
      def Grow(self):
@@ -513,23 +544,31 @@ class Generate():
                     if tile == 5:
                         Chance = rng.randint(1, 4)
                         if Chance == 2:
+                            self.TreesHealth[(x, y)] = self.health
                             self.TileList[y][x] = 10
                             self.TileList[y - 1][x] = 11
                     if tile == 100:
                         Chance = rng.randint(1, 45)
                         if Chance == 2:
+                            self.StoneHealth[(x,y)] = self.health
                             self.TileListLayer2[y][x] = 101
                                 
      def CutDown(self):
-        for y, row in enumerate(self.TileList):
-            for x, tile in enumerate(row):
-                if tile == 12 :
-                    self.TileList[y][x] = 1
-                    self.TileList[y - 1][x] = 1
-                    randomWood = rng.randint(1, 3)
-                    randomSeeds = rng.randint(1, 4)
-                    self.AddItem("seed" , randomSeeds)
-                    self.AddItem("Wood" , randomWood)
+            for y, row in enumerate(self.TileList):
+                for x, tile in enumerate(row):
+                    if tile == 12 :
+                        self.TreesHealth[(x, y)] -= 1
+                        self.Hit = True
+                        self.HitTimer = pygame.time.get_ticks()
+                        if self.TreesHealth[(x, y)] == 0 :
+                            self.TileList[y][x] = 1
+                            self.TileList[y - 1][x] = 1
+                            randomWood = rng.randint(1, 3)
+                            randomSeeds = rng.randint(1, 4)
+                            self.AddItem("seed" , randomSeeds)
+                            self.AddItem("Wood" , randomWood)
+                            del self.TreesHealth[(x, y)]
+                            self.Hit = False
      
      def PickUp(self):
              for y, row in enumerate(self.TileList):
@@ -684,7 +723,10 @@ class Generate():
             if q == 101 :
                 CurrentImage = self.Stone
             if q == 102:
-                CurrentImage = self.Stonelight
+                if self.HitStone and pygame.time.get_ticks() - self.HitStoneTimer < self.HitStoneDuration:
+                    CurrentImage = self.StoneHit
+                else:
+                    CurrentImage = self.Stonelight
             if q == 40 :
                  CurrentImage = self.cHEST
             if q == 41 :
@@ -755,8 +797,13 @@ class Generate():
          for y, row in enumerate(self.TileList):
             for x, tile in enumerate(row):
                 if self.TileListLayer2[y][x] == 102 :
-                    self.TileListLayer2[y][x] = 0
-                    self.AddItem("Stone" , 1)
+                    self.StoneHealth[(x,y)] -= 1
+                    self.HitStoneTimer = pygame.time.get_ticks()
+                    self.HitStone = True
+                    if self.StoneHealth[(x,y)] == 0:
+                        self.TileListLayer2[y][x] = 0
+                        self.AddItem("Stone" , 1)
+                        del self.StoneHealth[(x,y)]
 
      def ReadLayer(self,player):
           self.MiniMapList = [row.copy() for row in self.TileList]
