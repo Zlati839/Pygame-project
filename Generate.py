@@ -5,6 +5,8 @@ TileSize = (64 , 64)
 MiniTileSize = (4 , 4)
 class Generate():
      def __init__(self,screen):
+        self.recipieId = 1
+        self.CurrentRecipie = None
         self.ChestFont = pygame.font.SysFont("None" , 30)
         self.ViewingChest = False
         self.RemoveBuilds = False
@@ -148,6 +150,8 @@ class Generate():
         self.HitStone = False
         self.HitStoneDuration = 100
         self.CloseTOCrafting = False
+
+        self.Recipes = {"Pickaxe": {"Wood": 25,"Stone": 30}, "Axe": {"Wood": 25,"Stone": 25}}
      
      def Regenerate(self):
          self.widthStoneTile = rng.randint(20, 40)
@@ -944,3 +948,9 @@ class Generate():
         x1 = min(self.Width,  int((camera.offset.x + screen.get_width())  // 64) + 2)
         y1 = min(self.Height, int((camera.offset.y + screen.get_height()) // 64) + 2)
         return x0, y0, x1, y1  
+
+     def Recipie(self):
+        if self.recipieId == 1:
+            self.CurrentRecipie = self.Recipes["Pickaxe"]
+        elif self.recipieId == 2:
+            self.CurrentRecipie = self.Recipes["Axe"]

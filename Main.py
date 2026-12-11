@@ -136,7 +136,8 @@ class Inventory():
         self.BuildSlot5 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
         self.BuildSlot6 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
         self.BuildSlot7 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
-        self.DisplaySlot = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
+        self.DisplaySlotWood = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
+        self.DisplaySlotStone = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
         #Placement cords that need to be here
         self.xSlot  = (self.Inventory.get_width() - self.InventorySlot1.get_width()) / 2
         self.YDistance  = (self.Inventory.get_height() -  self.InventorySlot1.get_height()*7 ) / 8
@@ -147,7 +148,13 @@ class Inventory():
         self.SeedX = (self.InventorySlot1.get_width() - self.Seeds.get_width())/2 
         self.CraftX = ScreenWidth - self.CraftBase.get_width()*2
         self.CraftY = self.CraftBase.get_height() // 9
-        self.DisplaySlot.fill((0,0,0,10))
+        self.Pickaxe = pygame.image.load("TileSet/Pickaxe.png").convert_alpha()
+        self.Axe = pygame.image.load("TileSet/Axe.png").convert_alpha()
+        self.CraftSlot1 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.CraftSlot2 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.CraftSlot3 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.CraftSlot4 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.CraftSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         
         self.SlotMaterial = {}
      def DragForward(self,rect , target, Start , targetBuild):
@@ -224,9 +231,33 @@ class Inventory():
                           slot.blit(self.RemoveMode,(0,0))
                       screen.blit(slot, (x, y))
      def DisplayCraft(self):
+        recipe = Map.CurrentRecipie
+        wood_required = recipe.get("Wood", 0)
+        Stone_required = recipe.get("Stone", 0)
         screen.blit(self.CraftBase, (self.CraftX, self.CraftY))
-        screen.blit(self.CraftButton, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()))
-        screen.blit(self.DisplaySlot, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
+        screen.blit(self.CraftButton, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()* 0.5))
+        screen.blit(self.DisplaySlotWood, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
+        screen.blit(self.DisplaySlotStone, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.1 ))
+        matXWood = self.DisplaySlotWood.get_width()/2 - self.Wood.get_width()
+        numbermatWoodX = matXWood + matXWood + matXWood /2
+        self.DisplaySlotWood.blit(self.Wood,(matXWood,0))
+        self.DisplaySlotStone.blit(self.Stone,(matXWood,0))
+        if recipe:
+            draw_text(f"{Map.Inventory.get('Wood', 0)}/{wood_required}",tutorial_font,(255, 255, 255),numbermatWoodX , 1,self.DisplaySlotWood)
+            draw_text(f"{Map.Inventory.get('Stone', 0)}/{Stone_required}",tutorial_font,(255, 255, 255),numbermatWoodX , 1,self.DisplaySlotStone)
+        for i in range(5):
+            currentImage = None
+            slot = getattr(self, f"CraftSlot{i+1}")
+            slot.fill((0,0,0,100))
+            if i == 0 :
+                currentImage = self.Pickaxe
+            if i == 1 :
+                currentImage = self.Axe 
+            x = self.CraftX + 1
+            y = self.CraftY + i * (slot.get_height() + 10)
+            if currentImage != None :
+                slot.blit(currentImage , (10,10))
+            screen.blit(slot, ( x  , y))
          
 player = Player(ScreenWidth/2,ScreenHeight/2)
 Map = Generate(screen)
@@ -349,6 +380,7 @@ async def main():
             #draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
             #draw_text(f"{Map.positiony}", big_font, (255,255,255), ScreenWidth / 2.3, 100, screen)
             draw_text(f"FPS: {clock.get_fps():.0f}", big_font, (255, 255, 255), 10, ScreenHeight - 40, screen)
+            Map.Recipie()
             if not Paused:
                 Map.Grow()
             Map.CheckClose(player.pos)
@@ -359,14 +391,14 @@ async def main():
             Map.ChestDisplay(screen ,  ScreenWidth )
             if Building:
                 inventory.DisplayDetails()
+            if Crafting:
+                inventory.DisplayCraft()
             if Paused:
                 screen.blit(Menus.Pausebg,(0,0))
                 draw_text("Paused", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
                 screen.blit(Menus.PlayPause, Menus.PlayPauseRects)
                 screen.blit(Menus.MenuPause,Menus.MenuPauseRects)
                 screen.blit(Menus.QuitPause , Menus.QuitPausedRects)
-            if Crafting:
-                inventory.DisplayCraft()
             for event in pygame.event.get():
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if Map.ViewingChest:
@@ -439,12 +471,12 @@ async def main():
                 if event.type == pygame.QUIT:
                     Game = False
                 if event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE and not Crafting:
+                    if event.key == pygame.K_ESCAPE :
                         Paused = True
                     if event.key == pygame.K_e and Booking:
                         Booking = False
                 if event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_e and Map.CloseTOCrafting:
+                    if event.key == pygame.K_e and Map.CloseTOCrafting and not Paused:
                         Crafting = not Crafting
                     if event.key == pygame.K_RIGHT:
                         if Wilderness.CurrentPage != 2:
