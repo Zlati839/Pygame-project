@@ -5,7 +5,7 @@ TileSize = (64 , 64)
 MiniTileSize = (4 , 4)
 class Generate():
      def __init__(self,screen):
-        self.recipieId = 1
+        self.recipieId = 2
         self.CurrentRecipie = None
         self.ChestFont = pygame.font.SysFont("None" , 30)
         self.ViewingChest = False

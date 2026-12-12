@@ -1,6 +1,9 @@
 #Main issues 
 #Add crafting and crafting tables <---- hard
 #Settings 
+#Make more stones and sticks spawn after a while 
+#Remove glitch where players extra details thing cant go from utility to wood mode
+#Fix build gui getting stuck if the inv is oppened 
 import pygame
 from sys import exit
 import math
@@ -148,6 +151,7 @@ class Inventory():
         self.SeedX = (self.InventorySlot1.get_width() - self.Seeds.get_width())/2 
         self.CraftX = ScreenWidth - self.CraftBase.get_width()*2
         self.CraftY = self.CraftBase.get_height() // 9
+        self.CraftButtonRect = self.CraftButton.get_rect(topleft = (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()* 0.5))
         self.Pickaxe = pygame.image.load("TileSet/Pickaxe.png").convert_alpha()
         self.Axe = pygame.image.load("TileSet/Axe.png").convert_alpha()
         self.CraftSlot1 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
@@ -155,7 +159,7 @@ class Inventory():
         self.CraftSlot3 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftSlot4 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
-        
+        self.CraftThing = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.SlotMaterial = {}
      def DragForward(self,rect , target, Start , targetBuild):
           if DraggingForward:
@@ -205,6 +209,14 @@ class Inventory():
                     draw_text(f"{Map.Inventory.get('Stone', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.blit(self.Stone, (10, 10))
+                elif items[i][0] == "Pickaxe":
+                    draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Pickaxe, (0, 0))
+                elif items[i][0] == "Axe":
+                    draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Axe, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -231,20 +243,31 @@ class Inventory():
                           slot.blit(self.RemoveMode,(0,0))
                       screen.blit(slot, (x, y))
      def DisplayCraft(self):
+        self.CraftThing.fill((0, 0, 0, 0))
+        self.DisplaySlotWood.fill((0, 0, 0, 0))
+        self.DisplaySlotStone.fill((0, 0, 0, 0))
         recipe = Map.CurrentRecipie
         wood_required = recipe.get("Wood", 0)
         Stone_required = recipe.get("Stone", 0)
         screen.blit(self.CraftBase, (self.CraftX, self.CraftY))
-        screen.blit(self.CraftButton, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()* 0.5))
-        screen.blit(self.DisplaySlotWood, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
-        screen.blit(self.DisplaySlotStone, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.1 ))
+        screen.blit(self.CraftButton, self.CraftButtonRect)
         matXWood = self.DisplaySlotWood.get_width()/2 - self.Wood.get_width()
         numbermatWoodX = matXWood + matXWood + matXWood /2
         self.DisplaySlotWood.blit(self.Wood,(matXWood,0))
-        self.DisplaySlotStone.blit(self.Stone,(matXWood,0))
+        self.DisplaySlotStone.blit(self.Stone,(matXWood,0)) 
+        currentColorWood = (255, 255, 255)
+        currentColorStone = (255, 255, 255)
+        if Map.Inventory.get('Wood', 0) >= wood_required:
+            currentColorWood = (0, 255, 0)
+        if Map.Inventory.get('Stone', 0) >= Stone_required:
+                currentColorStone = (0, 255, 0)
         if recipe:
-            draw_text(f"{Map.Inventory.get('Wood', 0)}/{wood_required}",tutorial_font,(255, 255, 255),numbermatWoodX , 1,self.DisplaySlotWood)
-            draw_text(f"{Map.Inventory.get('Stone', 0)}/{Stone_required}",tutorial_font,(255, 255, 255),numbermatWoodX , 1,self.DisplaySlotStone)
+            draw_text(f"{Map.Inventory.get('Wood', 0)}/{wood_required}",tutorial_font,currentColorWood,numbermatWoodX , 1,self.DisplaySlotWood)
+            draw_text(f"{Map.Inventory.get('Stone', 0)}/{Stone_required}",tutorial_font,currentColorStone,numbermatWoodX , 1,self.DisplaySlotStone)
+        if Map.recipieId == 1:
+            self.CraftThing.blit(self.Pickaxe,(0,0))
+        elif Map.recipieId == 2:
+            self.CraftThing.blit(self.Axe,(0,0))
         for i in range(5):
             currentImage = None
             slot = getattr(self, f"CraftSlot{i+1}")
@@ -255,10 +278,29 @@ class Inventory():
                 currentImage = self.Axe 
             x = self.CraftX + 1
             y = self.CraftY + i * (slot.get_height() + 10)
+            self.CraftSlotPos = getattr(self, "CraftSlotPos", {})
+            self.CraftSlotPos[i] = (x, y)
             if currentImage != None :
                 slot.blit(currentImage , (10,10))
             screen.blit(slot, ( x  , y))
-         
+        screen.blit(self.CraftThing, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 0.85 ,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 2  ))
+        screen.blit(self.DisplaySlotWood, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
+        screen.blit(self.DisplaySlotStone, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.1 ))
+     def Craft(self):
+        recipe = Map.CurrentRecipie
+        wood_required = recipe.get("Wood", 0)
+        Stone_required = recipe.get("Stone", 0)
+        if Map.Inventory.get('Wood', 0) >= wood_required and Map.Inventory.get('Stone', 0) >= Stone_required:
+            if Map.recipieId == 1 and not Map.HasItem("Pickaxe") :
+                Map.AddItem("Pickaxe")
+                Map.RemoveItem("Wood",25)
+                Map.RemoveItem("Stone",30)
+            if Map.recipieId == 2 and not Map.HasItem("Axe") :
+                Map.AddItem("Axe")
+                Map.RemoveItem("Wood",25)
+                Map.RemoveItem("Stone",25)
+            
+
 player = Player(ScreenWidth/2,ScreenHeight/2)
 Map = Generate(screen)
 Camera = Cameraa.Camera(player)
@@ -401,6 +443,18 @@ async def main():
                 screen.blit(Menus.QuitPause , Menus.QuitPausedRects)
             for event in pygame.event.get():
                 if event.type == pygame.MOUSEBUTTONDOWN:
+                    if event.button == 1 and inventory.CraftButtonRect.collidepoint(event.pos) and Crafting:
+                        inventory.Craft()
+                    if Crafting:
+                        for i in range(5):
+                            pos = inventory.CraftSlotPos[i]
+                            size = getattr(inventory, f"CraftSlot{i+1}").get_size()
+                            if pygame.Rect(pos, size).collidepoint(event.pos) :
+                                if i == 0 :
+                                    Map.recipieId = 1
+                                elif i == 1 :
+                                    Map.recipieId = 2
+                if event.type == pygame.MOUSEBUTTONDOWN:
                     if Map.ViewingChest:
                         for i in range(7):
                             pos = getattr(inventory, f"InventorySlotPos{i+1}")
@@ -521,8 +575,10 @@ async def main():
                         else:
                             Map.ViewingChest = False
                     if event.key == pygame.K_e and not Paused:
-                        Map.CutDown()
-                        Map.MineStone()
+                        if Map.HasItem("Axe"):
+                            Map.CutDown()
+                        if Map.HasItem("Pickaxe"):
+                            Map.MineStone()
                         Map.PickUp()
                     if event.key == pygame.K_r and not Building and not Paused:
                         Map.Plant(player)
