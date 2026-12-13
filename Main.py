@@ -1,5 +1,4 @@
 #Main issues 
-#Settings 
 #Make the player unable to build if they are clicking on gui
 import pygame
 from sys import exit
@@ -41,6 +40,7 @@ Green = False
 Blue = False
 Yellow = True
 Red = False
+
 
 class Player():
     def __init__(self , x, y):
@@ -315,6 +315,7 @@ class Inventory():
                 Map.AddItem("Tourch")
                 Map.RemoveItem("Wood",10)
                 Map.RemoveItem("Stone",3)
+
             
 
 player = Player(ScreenWidth/2,ScreenHeight/2)
@@ -394,6 +395,7 @@ class Mains():
 
 Wilderness = World()
 Menus = Mains()
+gui_rects = [inventory.rectBackPack,inventory.rectBuilding,inventory.rectInvetory,inventory.rectGui,Wilderness.rectBook]
 class Slider():
     def __init__(self , pos:  tuple , size:tuple , initial_value : float , min: int , max: int ):
         self.pos = pos 
@@ -510,6 +512,7 @@ async def main():
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 else:
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+            Map.GuiRects = gui_rects
             for event in pygame.event.get():
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1 and inventory.CraftButtonRect.collidepoint(event.pos) and Crafting:

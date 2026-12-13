@@ -5,6 +5,7 @@ TileSize = (64 , 64)
 MiniTileSize = (4 , 4)
 class Generate():
      def __init__(self,screen):
+        self.GuiRects = []
         self.PlayerCode = 1000
         self.recipieId = 2
         self.CurrentRecipie = None
@@ -645,6 +646,8 @@ class Generate():
             screen.blit(Preview,(tileX * 64 - camera.offset.x,tileY * 64 - camera.offset.y))
 
      def PlaceBuild(self,camera):
+         if self.IsMouseOverGui():
+            return
          if self.CurrentBuild in (14 , 15 , 16 , 19 , 30,43 ) :
              if not self.HasItem("Wood")  or self.CurrentBuild == -2:
                  return
@@ -830,9 +833,13 @@ class Generate():
           Yother = int((player.pos.y + player.height - 1) // 64)
           for y in range(StartY, Yother + 1):
              for x in range(StartX, Xother + 1):
-                self.positionx = x
-                self.positiony = y
-                self.MiniMapList[y][x] = 1000
+                cx = int((player.pos.x + player.width / 2) // 64)
+                cy = int((player.pos.y + player.height / 2) // 64)
+                cx = max(0, min(self.Width - 1, cx))
+                cy = max(0, min(self.Height - 1, cy))
+                self.positionx = cx
+                self.positiony = cy
+                self.MiniMapList[cy][cx] = 1000
           for y, row in enumerate(self.TileListLayer2):
              for x, q in enumerate(row):
                     if q != 0 and not (15 <= q <= 30):
@@ -980,3 +987,24 @@ class Generate():
             self.CurrentRecipie = self.Recipes["Axe"]
         elif self.recipieId == 3:
                     self.CurrentRecipie = self.Recipes["Tourch"]
+
+     def IsMouseOverGui(self):
+             mouse = pygame.mouse.get_pos()
+             screen = pygame.display.get_surface()
+             if self.NearChest and self.ViewingChest:
+                 chestX = screen.get_width() - self.ChestInventory.get_width()
+                 chestY = self.ChestInventory.get_height() // 9
+                 chestRect = pygame.Rect(chestX, chestY,
+                                     self.ChestInventory.get_width(),
+                                     self.ChestInventory.get_height())
+                 if chestRect.collidepoint(mouse):
+                     return True
+             miniRect = pygame.Rect(self.x, self.y,
+                                self.MiniMap.get_width(),
+                                self.MiniMap.get_height())
+             if miniRect.collidepoint(mouse):
+                 return True
+             for rect in self.GuiRects:
+                 if rect.collidepoint(mouse):
+                     return True
+             return False               
