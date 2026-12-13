@@ -37,6 +37,11 @@ PlayerSize = (40, 40)
 clock = pygame.time.Clock()
 Playing = False
 Crafting = False
+Green = False
+Blue = False
+Yellow = True
+Red = False
+
 class Player():
     def __init__(self , x, y):
         super().__init__()
@@ -93,6 +98,7 @@ class Player():
         self.pos.y = self.SpawnY
         Map.Inventory.clear()
     def UpdatePlayer(self):
+        self.image.fill(self.CurrentColor)
         self.UserInput()
         self.UpdatePos()
 
@@ -428,9 +434,17 @@ def Restart():
     Wilderness = 0
      
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow
     while Game:
         if Playing :
+            if Red:
+                Map.PlayerCode = 1003
+            elif Green:
+                Map.PlayerCode = 1001
+            elif Blue:
+                Map.PlayerCode = 1002
+            else:
+                Map.PlayerCode = 1000
             Map.ReadLayer(player)# Not problem
             if not Paused :
                 screen.fill("black")
@@ -673,6 +687,20 @@ async def main():
             draw_text(f"Darkness", bigger_font, (0,0,0), ScreenWidth/2.7,ScreenHeight/5.6, screen)
             draw_text(f"Player Color", bigger_font, (0,0,0), ScreenWidth/2.9,ScreenHeight/2.5, screen)
             for event in pygame.event.get():
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    if event.button == 1 and Menus.RedRect.collidepoint(event.pos):
+                        player.CurrentColor = (255,0,0)
+                        Red, Green, Blue, Yellow = True, False, False, False
+                    if event.button == 1 and Menus.YellowRect.collidepoint(event.pos):
+                        player.CurrentColor = (255,255,0)
+                        Red, Green, Blue, Yellow = False, False, False, True
+                    if event.button == 1 and Menus.BlueRect.collidepoint(event.pos):
+                        player.CurrentColor = (0,0,255)
+                        Red, Green, Blue, Yellow = False, False, True, False
+                    if event.button == 1 and Menus.GreenRect.collidepoint(event.pos):
+                        player.CurrentColor = (0,255,0)
+                        Red, Green, Blue, Yellow = False, True, False, False
+
                 if event.type == pygame.QUIT:
                     Game = False
                 if event.type == pygame.KEYDOWN:

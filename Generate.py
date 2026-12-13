@@ -5,6 +5,7 @@ TileSize = (64 , 64)
 MiniTileSize = (4 , 4)
 class Generate():
      def __init__(self,screen):
+        self.PlayerCode = 1000
         self.recipieId = 2
         self.CurrentRecipie = None
         self.ChestFont = pygame.font.SysFont("None" , 30)
@@ -131,6 +132,9 @@ class Generate():
         self.MiniStick = pygame.image.load("TileSet/MiniMap/MiniStick.png").convert_alpha()
         self.MiniRock = pygame.image.load("TileSet/MiniMap/MiniRockSmall.png").convert_alpha()
         self.MiniPlayer = pygame.image.load("TileSet/MiniMap/MiniPlayer.png").convert_alpha()
+        self.MiniPlayerGreen = pygame.image.load("TileSet/MiniMap/MiniPlayerGreen.png").convert_alpha()
+        self.MiniPlayerBlue = pygame.image.load("TileSet/MiniMap/MiniPlayerBlue.png").convert_alpha()
+        self.MiniPlayerRed = pygame.image.load("TileSet/MiniMap/MiniPlayerRed.png").convert_alpha()
         self.MiniCampFire = pygame.image.load("TileSet/MiniMap/FirePlace.png").convert_alpha()
         self.MiniTable = pygame.image.load("TileSet/MiniMap/CraftMini.png").convert_alpha()
         self.TreeHitUp = pygame.image.load("TileSet/TreeUpHit.png").convert_alpha()
@@ -879,7 +883,14 @@ class Generate():
                      if  q == 40 or q == 41:
                          CurrentImage = self.MiniChest
                      if q == 1000:
-                         CurrentImage = self.MiniPlayer
+                         if self.PlayerCode == 1000:
+                            CurrentImage = self.MiniPlayer
+                         if self.PlayerCode == 1001:
+                            CurrentImage = self.MiniPlayerGreen
+                         if self.PlayerCode == 1002:
+                            CurrentImage = self.MiniPlayerBlue
+                         if self.PlayerCode == 1003:
+                            CurrentImage = self.MiniPlayerRed
                      if q == 43 or q == 44 :
                          CurrentImage = self.MiniTable
                      if q == 42 :
