@@ -1,9 +1,6 @@
 #Main issues 
-#Add crafting and crafting tables <---- hard
 #Settings 
-#Make more stones and sticks spawn after a while 
-#Remove glitch where players extra details thing cant go from utility to wood mode
-#Fix build gui getting stuck if the inv is oppened 
+#Make the player unable to build if they are clicking on gui
 import pygame
 from sys import exit
 import math
@@ -19,6 +16,8 @@ Game = True
 ScreenWidth = screen.get_width()
 ScreenHeight = screen.get_height()
 LoadLock = False
+Brightness = pygame.Surface((ScreenWidth, ScreenHeight), pygame.SRCALPHA)
+Bright = 0
 
 #Gui Variables
 Building = False    
@@ -32,6 +31,7 @@ LockWater = False
 Booking = False
 Settings = False
 Paused = False
+HasTourch = False
 #Player size and clock
 PlayerSize = (40, 40)
 clock = pygame.time.Clock()
@@ -40,6 +40,7 @@ Crafting = False
 class Player():
     def __init__(self , x, y):
         super().__init__()
+        self.CurrentColor = (255,255,0)
         self.sprint = 2.5
         self.speed = 0
         self.SpawnX = x
@@ -50,7 +51,7 @@ class Player():
         self.velocity_x = 0
         self.velocity_y = 0
         self.image = pygame.Surface(PlayerSize)
-        self.image.fill("Yellow")
+        self.image.fill(self.CurrentColor)
         self.rect = self.image.get_rect(topleft = (self.SpawnX,self.SpawnY))
         self.pos = pygame.math.Vector2(ScreenWidth / 2, ScreenHeight / 2)
     def UserInput(self):
@@ -154,6 +155,7 @@ class Inventory():
         self.CraftButtonRect = self.CraftButton.get_rect(topleft = (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()* 0.5))
         self.Pickaxe = pygame.image.load("TileSet/Pickaxe.png").convert_alpha()
         self.Axe = pygame.image.load("TileSet/Axe.png").convert_alpha()
+        self.Tourch = pygame.image.load("TileSet/Tourch.png").convert_alpha()
         self.CraftSlot1 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftSlot2 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftSlot3 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
@@ -161,23 +163,20 @@ class Inventory():
         self.CraftSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftThing = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.SlotMaterial = {}
-     def DragForward(self,rect , target, Start , targetBuild):
-          if DraggingForward:
-            if rect.x < target:
-              rect.x += 7
-            else:
-             rect.x = target
-          if Building:
-            if rect.x < targetBuild:
-                 rect.x += 7
-            else:
-                 rect.x = targetBuild
-          elif not DraggingForward and not Building:
-             if rect.x > Start:
-                rect.x -= 7
-             else:
-                Inventoring = False
-                rect.x = Start
+     def DragForward(self, rect, target, Start, targetBuild):
+        if Building:
+            destination = targetBuild
+        elif DraggingForward:
+            destination = target
+        else:
+            destination = Start
+        if rect.x < destination:
+            rect.x = min(rect.x + 7, destination)
+        elif rect.x > destination:
+            rect.x = max(rect.x - 7, destination)
+        self.rectInvetory.topleft = (rect.x - self.Inventory.get_width(),rect.y)
+        self.rectBuilding.topleft = (rect.x + self.Builder.get_width(),rect.y)
+        self.rectGui.topleft = (self.rectInvetory.x - self.BuildGui.get_width(),rect.y)
      def DisplayDetails(self):
          global WoodMode,StoneMode
          if WoodMode:
@@ -217,6 +216,10 @@ class Inventory():
                     draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.blit(self.Axe, (10, 10))
+                elif items[i][0] == "Tourch":
+                    draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Tourch, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -268,14 +271,17 @@ class Inventory():
             self.CraftThing.blit(self.Pickaxe,(0,0))
         elif Map.recipieId == 2:
             self.CraftThing.blit(self.Axe,(0,0))
+        elif Map.recipieId == 3:
+                    self.CraftThing.blit(self.Tourch,(0,0))
         for i in range(5):
             currentImage = None
             slot = getattr(self, f"CraftSlot{i+1}")
-            slot.fill((0,0,0,100))
             if i == 0 :
                 currentImage = self.Pickaxe
             if i == 1 :
                 currentImage = self.Axe 
+            if i == 2 :
+                currentImage = self.Tourch
             x = self.CraftX + 1
             y = self.CraftY + i * (slot.get_height() + 10)
             self.CraftSlotPos = getattr(self, "CraftSlotPos", {})
@@ -299,6 +305,10 @@ class Inventory():
                 Map.AddItem("Axe")
                 Map.RemoveItem("Wood",25)
                 Map.RemoveItem("Stone",25)
+            if Map.recipieId == 3 and not Map.HasItem("Tourch") :
+                Map.AddItem("Tourch")
+                Map.RemoveItem("Wood",10)
+                Map.RemoveItem("Stone",3)
             
 
 player = Player(ScreenWidth/2,ScreenHeight/2)
@@ -307,11 +317,13 @@ Camera = Cameraa.Camera(player)
 inventory = Inventory()
 text_font = pygame.font.SysFont("None" , 30)
 tutorial_font = pygame.font.SysFont("None" , 30)
-big_font = pygame.font.SysFont("None", 40)    
+big_font = pygame.font.SysFont("None", 40)
+bigger_font = pygame.font.SysFont("None", 50)      
 MASSIVE_font = pygame.font.SysFont("None", 80)
 class World():
     def __init__(self):
         self.CurrentPage = 1
+        self.BackgroundSettings = pygame.image.load("TileSet/SettingsBg.png").convert_alpha()
         self.Page1 = pygame.image.load("TileSet/BookPage1.png").convert_alpha()
         self.Page2 = pygame.image.load("TileSet/BookPage2.png").convert_alpha()
         self.GuideBook = pygame.image.load("TileSet/GuideBook.png").convert_alpha()
@@ -342,6 +354,15 @@ class World():
                 self.DayDirection = 10  
 class Mains():
     def __init__(self):
+        self.Green = pygame.image.load("TileSet/GreenPlayer.png").convert_alpha()
+        self.GreenRect = self.Green.get_rect(topleft = (ScreenWidth/3.1 - self.Green.get_width(),ScreenHeight/2.5))
+        self.Yellow = pygame.image.load("TileSet/YellowPlayer.png").convert_alpha()
+        self.YellowRect = self.Yellow.get_rect(topleft = (ScreenWidth/3.1 - self.Green.get_width() * 2.3,ScreenHeight/2.5))
+        self.Blue = pygame.image.load("TileSet/BluePlayer.png").convert_alpha()
+        self.BlueRect = self.Blue.get_rect(topleft = (ScreenWidth/3.1 - self.Green.get_width(),ScreenHeight/2))
+        self.Red = pygame.image.load("TileSet/Red_Player.png").convert_alpha()
+        self.RedRect = self.Red.get_rect(topleft = (ScreenWidth/3.1 - self.Green.get_width() * 2.3,ScreenHeight/2))
+        self.BackgroundSettings = pygame.image.load("TileSet/SettingsBg.png").convert_alpha()
         self.PlayPause = pygame.image.load("TileSet/PlayPaused.png").convert_alpha()
         self.QuitPause = pygame.image.load("TileSet/QuitPaused.png").convert_alpha()
         self.MenuPause = pygame.image.load("TileSet/MenuPaused.png").convert_alpha()
@@ -367,6 +388,31 @@ class Mains():
 
 Wilderness = World()
 Menus = Mains()
+class Slider():
+    def __init__(self , pos:  tuple , size:tuple , initial_value : float , min: int , max: int ):
+        self.pos = pos 
+        self.size = size 
+
+        self.slider_left = self.pos[0] - (size[0]//2) # gets the left side of the slider 
+        self.slider_right = self.pos[0] + (size[0]//2) # ge5ts the right side of the slider
+        self.slider_top = self.pos[1] - (size[1]//2) #takes the top of the slider 
+
+        self.min  = min 
+        self.max = max 
+        self.initial = (self.slider_right - self.slider_left)* initial_value # this is an %
+
+        self.container_rect = pygame.Rect(self.slider_left , self.slider_top , self.size[0] , self.size[1])
+        self.button_rect = pygame.Rect(self.slider_left +self.initial - 5 , self.slider_top, 10, self.size[1])
+    def render(self , app):
+        pygame.draw.rect(app , "darkgray" , self.container_rect)
+        pygame.draw.rect(app , "blue" , self.button_rect)
+    def MoveSlide(self , mouse):
+        self.button_rect.centerx = mouse[0]
+    def get_value(self):
+        valueRange = self.slider_right - self.slider_left -1
+        buttonVal = self.button_rect.centerx - self.slider_left
+        return (buttonVal/valueRange)*(self.max-self.min)+self.min
+slider = [Slider((ScreenWidth/4.6,ScreenHeight/5) , (400,30),0 , 0 ,255)]
 
 def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
@@ -382,7 +428,7 @@ def Restart():
     Wilderness = 0
      
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright
     while Game:
         if Playing :
             Map.ReadLayer(player)# Not problem
@@ -413,7 +459,7 @@ async def main():
             screen.blit(inventory.BuildGui, inventory.rectGui)
             if not Paused:
                 Wilderness.DaytimeThing()
-                Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState)
+                Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState,player,HasTourch)
             inventory.UpdateInventory()
             inventory.DebugInventoryPositions()
             inventory.DebugBuildPositions()
@@ -435,12 +481,21 @@ async def main():
                 inventory.DisplayDetails()
             if Crafting:
                 inventory.DisplayCraft()
+            if Map.HasItem("Tourch"):
+                HasTourch = True
+            else :
+                HasTourch = False
             if Paused:
                 screen.blit(Menus.Pausebg,(0,0))
                 draw_text("Paused", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
                 screen.blit(Menus.PlayPause, Menus.PlayPauseRects)
                 screen.blit(Menus.MenuPause,Menus.MenuPauseRects)
                 screen.blit(Menus.QuitPause , Menus.QuitPausedRects)
+                mouse_pos = pygame.mouse.get_pos()
+                if Menus.PlayPauseRects.collidepoint(mouse_pos) or Menus.MenuPauseRects.collidepoint(mouse_pos) or Menus.QuitPausedRects.collidepoint(mouse_pos) :
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+                else:
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
             for event in pygame.event.get():
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1 and inventory.CraftButtonRect.collidepoint(event.pos) and Crafting:
@@ -454,6 +509,8 @@ async def main():
                                     Map.recipieId = 1
                                 elif i == 1 :
                                     Map.recipieId = 2
+                                elif i == 2 :
+                                    Map.recipieId = 3
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if Map.ViewingChest:
                         for i in range(7):
@@ -483,10 +540,13 @@ async def main():
                     if event.button == 1 and Building:
                         Map.PlaceBuild(Camera)
                     if event.button == 1 and Menus.PlayPauseRects.collidepoint(event.pos) and Paused:
+                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         Paused = False
                     if event.button == 1 and Menus.QuitPausedRects.collidepoint(event.pos) and Paused:
+                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         Game = False
                     if event.button == 1 and Menus.MenuPauseRects.collidepoint(event.pos) and Paused:
+                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         Playing = False
                         Paused = False
                     if event.button == 1 and inventory.rectBackPack.collidepoint(event.pos) and not Paused:
@@ -505,7 +565,8 @@ async def main():
                         if pygame.Rect(inventory.BuildSlotPos1,inventory.BuildSlot1.get_size()).collidepoint(event.pos) and not Paused:
                             Map.CurrentBuild = 14
                             WoodMode = True
-                            StoneMode = False
+                            StoneMode = False 
+                            Utility = False
                         elif pygame.Rect(inventory.BuildSlotPos2,inventory.BuildSlot2.get_size()).collidepoint(event.pos) and not Paused:
                             Map.CurrentBuild = 31
                             StoneMode = True
@@ -587,8 +648,36 @@ async def main():
                         print(Map.WallRotation)
                     if event.key == pygame.K_b:
                         Building = not Building
+                    if event.key == pygame.K_v and not Paused:
+                        DraggingForward = not DraggingForward
+                        Inventoring = DraggingForward
+                        Building = False
         elif Settings:
-            screen.fill("black")
+            screen.fill('blue')
+            SettingsBackground = pygame.transform.scale(Menus.BackgroundSettings,screen.get_size())
+            screen.blit(SettingsBackground,(0,0))
+            screen.blit(Menus.Green ,Menus.GreenRect)
+            screen.blit(Menus.Yellow ,Menus.YellowRect)
+            screen.blit(Menus.Blue ,Menus.BlueRect)
+            screen.blit(Menus.Red ,Menus.RedRect)
+            mouse = pygame.mouse.get_pos()
+            if Menus.GreenRect.collidepoint(mouse) or Menus.YellowRect.collidepoint(mouse) or Menus.BlueRect.collidepoint(mouse) or Menus.RedRect.collidepoint(mouse):
+                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+            else:
+                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+            for s in slider:
+                if s.container_rect.collidepoint(mouse) and pygame.mouse.get_pressed()[0]:
+                    s.MoveSlide(mouse)
+                s.render(screen)
+                Bright = s.get_value()
+            draw_text(f"Darkness", bigger_font, (0,0,0), ScreenWidth/2.7,ScreenHeight/5.6, screen)
+            draw_text(f"Player Color", bigger_font, (0,0,0), ScreenWidth/2.9,ScreenHeight/2.5, screen)
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    Game = False
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE :
+                        Settings = False 
         else: 
             Background = pygame.transform.scale(Menus.Background,screen.get_size())
             Title = pygame.transform.smoothscale(Menus.Title,(int(Menus.Title.get_width() * 1.5),int(Menus.Title.get_height() * 1.5)))
@@ -597,20 +686,30 @@ async def main():
             screen.blit(Menus.Play , (Menus.PlayX , Menus.PlayY))
             screen.blit(Menus.Settings ,Menus.SettingsRect)
             screen.blit(Menus.quit ,Menus.QuitsRect)
+            mouse_pos = pygame.mouse.get_pos()
+            if Menus.SettingsRect.collidepoint(mouse_pos) or Menus.QuitsRect.collidepoint(mouse_pos) or Menus.PlayRect.collidepoint(mouse_pos) :
+                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+            else:
+                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
             for event in pygame.event.get():
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1 and Menus.PlayRect.collidepoint(event.pos):
+                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         Playing = True
                         Restart()
                     if event.button == 1 and Menus.SettingsRect.collidepoint(event.pos):
+                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         Settings = True
                     if event.button == 1 and Menus.QuitsRect.collidepoint(event.pos):
+                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         Game = False
                 if event.type == pygame.QUIT:
                     Game = False
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE :
                             Game = False
+        Brightness.fill((0, 0, 0, int(Bright)))
+        screen.blit(Brightness, (0, 0))
         pygame.display.update()
         await asyncio.sleep(0)
 asyncio.run(main())

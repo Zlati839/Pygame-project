@@ -151,7 +151,7 @@ class Generate():
         self.HitStoneDuration = 100
         self.CloseTOCrafting = False
 
-        self.Recipes = {"Pickaxe": {"Wood": 25,"Stone": 30}, "Axe": {"Wood": 25,"Stone": 25}}
+        self.Recipes = {"Pickaxe": {"Wood": 25,"Stone": 30}, "Axe": {"Wood": 25,"Stone": 25} , "Tourch": {"Wood": 10 , "Stone": 3} ,}
      
      def Regenerate(self):
          self.widthStoneTile = rng.randint(20, 40)
@@ -177,13 +177,13 @@ class Generate():
                       if que == 5:
                          rows.append(0)
                       elif que == 6:
-                         qusing = rng.randint(1, 14)
+                         qusing = rng.randint(1, 9)
                          if qusing == 1:
                              rows.append(6)
                          else :
                              rows.append(0)
                       elif que == 7:
-                            qusing = rng.randint(1, 14)
+                            qusing = rng.randint(1, 9)
                             if qusing == 1:
                                 rows.append(7)
                             else :
@@ -321,7 +321,7 @@ class Generate():
                       if q == 3 :
                           CurrentImage = self.FlowersB
                       if q == 5 :
-                          if y == 0 or self.TileList[y - 1][x] == -1 or self.TileList[y - 1][x] == 5:
+                          if y == 0 or self.TileList[y - 1][x] == -1 or self.TileList[y - 1][x] == 5 or self.TileList[y][x] == -1:
                               q = 1
                               CurrentImage = self.Grass1
                           else:
@@ -408,7 +408,7 @@ class Generate():
             player_pos = pygame.math.Vector2(pos)
             px, py = int(pos[0] // 64), int(pos[1] // 64)
             R = 5
-            for y in range(max(1, py - R), min(self.Height, py + R + 1)):
+            for y in range(max(0, py - R), min(self.Height, py + R + 1)):
                 for x in range(max(0, px - R), min(self.Width, px + R + 1)):
                     tile = self.TileList[y][x]
                     if tile == 10 or tile == 12 :
@@ -545,6 +545,15 @@ class Generate():
              self.LastTriggered = sec + 30
              for y, row in enumerate(self.TileList):
                 for x, tile in enumerate(row):
+                    que  = rng.randint(0, 32)
+                    if que == 1 :
+                        quing  = rng.randint(0, 1)
+                        if quing == 0:
+                            if self.TileList[y][x] in (0 , 1 , 2 ,3):
+                                self.TileList[y][x] = 6
+                        if quing == 1:
+                            if self.TileList[y][x] in (0 , 1 , 2 ,3):
+                                self.TileList[y][x] = 7
                     if tile == 5:
                         Chance = rng.randint(1, 4)
                         if Chance == 2:
@@ -933,12 +942,16 @@ class Generate():
                      Campfires.append((screenX, screenY))
         return Campfires
     
-     def DrawLight(self, screen, radius, camera, darkness_amount):
+     def DrawLight(self, screen, radius, camera, darkness_amount,player,Key):
+        playerX = int(player.pos.x + player.width // 2 - camera.offset.x)
+        playerY = int(player.pos.y + player.height // 2 - camera.offset.y)
         darkness = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
         darkness.fill((0, 0, 0, darkness_amount))
         light = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
         for x, y in self.CampfireCords(camera):
             pygame.draw.circle(light,(255, 255, 255, 255),(x, y),radius)
+        if Key :
+            pygame.draw.circle(light,(255, 255, 255, 255),(playerX, playerY),radius)
         darkness.blit(light,(0, 0),special_flags=pygame.BLEND_RGBA_SUB)
         screen.blit(darkness, (0, 0))           
 
@@ -954,3 +967,5 @@ class Generate():
             self.CurrentRecipie = self.Recipes["Pickaxe"]
         elif self.recipieId == 2:
             self.CurrentRecipie = self.Recipes["Axe"]
+        elif self.recipieId == 3:
+                    self.CurrentRecipie = self.Recipes["Tourch"]
