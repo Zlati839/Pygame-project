@@ -1,12 +1,12 @@
 # Pygame project or smh like that
-A simple pygame topdown there is little terrain generation like water , trees and Gravel areas , pick up droped sticks and stones.  And you can Build with the materials /Its just a simple project about surviving so far 
+A pygame topdown there is little terrain generation like water , trees and Gravel areas , pick up droped sticks and stones ,Craft Tools and helpful items.  And you can Build with the materials 
 <img width="1917" height="1078" alt="image" src="https://github.com/user-attachments/assets/25ff1c23-6e16-4aaf-85a4-06c205719cd0" />
 
 
 ## Gameplay 
-For now all you can do is destroy the ecosystem by cutting down wood and minnig stone but you can be kind and replant those trees ! 
+You can destroy the ecosystem by cutting down wood and minnig stone but you can be kind and replant those trees ! 
 You get wood and seeds by chopping them down and Stone from minning stone and can get slowed down in water also all trees grow naturally but you can speed that up
-And use the materials for building and stuff 
+And use the materials for building and Crafting useful stuff 
 You can also pick up stuff without breaking stones and trees
 ## Map generation
 
@@ -30,5 +30,5 @@ It was made with pygame and its mostly based around the Map.TileList . There all
 Its the same for the minimap just take the TileLsit and all its layer and shove them in the minimap list 
 
 ## Why did i make this kind of a project 
-I wanted it to be something like a 2d Kingdome building game but i still havent got to that part 
+I wanted it to be something like a 2d Kingdome building game but i still havent got to that part but now it looks similar to Minecraft or soemthing like that
 
