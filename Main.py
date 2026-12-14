@@ -1,5 +1,11 @@
 #Main issues 
-#Make the player unable to build if they are clicking on gui
+#Add iron to minimap
+#Add smelter 
+#Add iron Ingots
+#Add clock
+#Add buckets
+#Add beds
+#Add health and stanima
 import pygame
 from sys import exit
 import math
@@ -90,7 +96,7 @@ class Player():
         self.pos.y += self.velocity_y * dt
         self.pos.x = max(0, min(self.pos.x, Map.Map_Width - self.width))
         self.pos.y = max(0, min(self.pos.y, Map.Map_Height - self.height))    
-        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table"):
+        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron"):
             self.pos = old_pos
             self.rect.topleft = self.pos
     def PlayerRespawn(self):
@@ -162,6 +168,7 @@ class Inventory():
         self.Pickaxe = pygame.image.load("TileSet/Pickaxe.png").convert_alpha()
         self.Axe = pygame.image.load("TileSet/Axe.png").convert_alpha()
         self.Tourch = pygame.image.load("TileSet/Tourch.png").convert_alpha()
+        self.Iron = pygame.image.load("TileSet/IronIngot.png").convert_alpha()
         self.CraftSlot1 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftSlot2 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftSlot3 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
@@ -226,6 +233,10 @@ class Inventory():
                     draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.blit(self.Tourch, (10, 10))
+                elif items[i][0] == "Iron":
+                    draw_text(f"{Map.Inventory.get('Iron', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Iron, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -329,6 +340,7 @@ bigger_font = pygame.font.SysFont("None", 50)
 MASSIVE_font = pygame.font.SysFont("None", 80)
 class World():
     def __init__(self):
+        self.CurrentDayPart = "Day"
         self.CurrentPage = 1
         self.BackgroundSettings = pygame.image.load("TileSet/SettingsBg.png").convert_alpha()
         self.Page1 = pygame.image.load("TileSet/BookPage1.png").convert_alpha()
@@ -348,17 +360,33 @@ class World():
         if self.CurrentPage == 2 :
             screen.blit(self.Page2, (x , y))
     def DaytimeThing(self):
-        Timer = pygame.time.get_ticks()
-        sec = Timer/ 1000
-        if sec >= self.LastTriggered:
-            self.LastTriggered = sec + 20
-            self.DaytimeState += self.DayDirection
-        if self.DaytimeState >= 200:
-                self.DaytimeState = 200
-                self.DayDirection = -10
-        elif self.DaytimeState <= 0:
-                self.DaytimeState = 0
-                self.DayDirection = 10  
+        self.Timer = pygame.time.get_ticks()
+        Min = self.Timer // 1000
+        Hour = (Min / 60 + 7) % 24
+        if Hour >= 6 and Hour < 7:
+            self.CurrentDayPart = "Sun rise"
+        elif Hour >= 7 and Hour < 22:
+            self.CurrentDayPart = "Day"
+        elif Hour >= 22 and Hour < 23:
+            self.CurrentDayPart = "Sun set"
+        else:
+            self.CurrentDayPart = "Night"
+        if self.CurrentDayPart == "Sun rise":
+            if Min >= self.LastTriggered:
+                self.LastTriggered = Min + 3
+                self.DaytimeState = max(0, self.DaytimeState - 10)
+        if self.CurrentDayPart == "Day":
+                    self.DaytimeState = 0        
+        if self.CurrentDayPart == "Sun set":
+                if Min >= self.LastTriggered:
+                    self.LastTriggered = Min + 3
+                    self.DaytimeState = min(200, self.DaytimeState + 10)
+        if self.CurrentDayPart == "Night":
+            self.DaytimeState = 200
+        Hours = int(Hour)
+        Minutes = int((Hour % 1) * 60)
+        self.TimeText = f"{Hours:02d}:{Minutes:02d}"
+        print(self.TimeText)
 class Mains():
     def __init__(self):
         self.Green = pygame.image.load("TileSet/GreenPlayer.png").convert_alpha()
@@ -644,6 +672,8 @@ async def main():
                             Map.CurrentBuild = 42
                         if event.key == pygame.K_3 and Building:
                             Map.CurrentBuild = 43
+                        if event.key == pygame.K_4 and Building:
+                            Map.CurrentBuild = 44
                     if event.key == pygame.K_0 and Building:
                         Map.CurrentBuild = -2
                 if event.type == pygame.KEYDOWN:
@@ -657,6 +687,7 @@ async def main():
                             Map.CutDown()
                         if Map.HasItem("Pickaxe"):
                             Map.MineStone()
+                        Map.MineIron()
                         Map.PickUp()
                     if event.key == pygame.K_r and not Building and not Paused:
                         Map.Plant(player)
@@ -707,7 +738,7 @@ async def main():
                 if event.type == pygame.QUIT:
                     Game = False
                 if event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE :
+                    if event.key == pygame.K_e :
                         Settings = False 
         else: 
             Background = pygame.transform.scale(Menus.Background,screen.get_size())

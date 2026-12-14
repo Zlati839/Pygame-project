@@ -65,6 +65,11 @@ class Generate():
         self.Campfire = pygame.image.load("TileSet/CampFire.png").convert_alpha()
         self.WorkBench = pygame.image.load("TileSet/WorkBench.png").convert_alpha()
         self.WorkBenchLight = pygame.image.load("TileSet/WorkBenchLight.png").convert_alpha()
+        self.IronOre = pygame.image.load("TileSet/IronOre.png").convert_alpha() 
+        self.IronOreMarked = pygame.image.load("TileSet/IronOreMarked.png").convert_alpha() 
+        self.IronOreHit = pygame.image.load("TileSet/IronOreHit.png").convert_alpha()
+        self.Furnace = pygame.image.load("TileSet/Furnace.png").convert_alpha()
+        self.FurnaceMarked = pygame.image.load("TileSet/FurnaceMarked.png").convert_alpha()
         self.ChestSlot1 = pygame.Surface((int((self.ChestInventory.get_width() / 1.3)/ 5), int(self.ChestInventory.get_height() / 7)),pygame.SRCALPHA)
         slotW = int((self.ChestInventory.get_width() / 1.3) / 5)
         slotH = int(self.ChestInventory.get_height() / 7)
@@ -137,10 +142,13 @@ class Generate():
         self.MiniPlayerBlue = pygame.image.load("TileSet/MiniMap/MiniPlayerBlue.png").convert_alpha()
         self.MiniPlayerRed = pygame.image.load("TileSet/MiniMap/MiniPlayerRed.png").convert_alpha()
         self.MiniCampFire = pygame.image.load("TileSet/MiniMap/FirePlace.png").convert_alpha()
+        self.MiniIron = pygame.image.load("TileSet/MiniMap/MiniIron.png").convert_alpha()
         self.MiniTable = pygame.image.load("TileSet/MiniMap/CraftMini.png").convert_alpha()
+        
         self.TreeHitUp = pygame.image.load("TileSet/TreeUpHit.png").convert_alpha()
         self.TreeHitDown = pygame.image.load("TileSet/HitTreeDown.png").convert_alpha()
         self.StoneHit = pygame.image.load("TileSet/StoneHit.png").convert_alpha()
+        
         self.MaterialChestList = {}
         self.x = screen.get_width() - self.MiniMap.get_width() - 20
         self.y = self.MiniMap.get_height() // 9
@@ -153,6 +161,7 @@ class Generate():
 
         self.StoneHealth = {}
         self.HitStone = False
+        self.HitIron = False
         self.HitStoneDuration = 100
         self.CloseTOCrafting = False
 
@@ -391,6 +400,8 @@ class Generate():
                     return "Camp"
                 if self.TileListLayer2[y][x] == 43 or self.TileListLayer2[y][x] == 44 :
                     return "Table"
+                if self.TileListLayer2[y][x] == 103 or self.TileListLayer2[y][x] == 104 :
+                    return "Iron"
                 if self.TileListLayer3[y][x] == 30 or self.TileListLayer3[y][x] == 34:
                     self.Inside = True
                 else:
@@ -410,6 +421,8 @@ class Generate():
             Stick = False
             cobble = False
             Table = False
+            Iron = False
+            Furnace = False
             player_pos = pygame.math.Vector2(pos)
             px, py = int(pos[0] // 64), int(pos[1] // 64)
             R = 5
@@ -426,6 +439,8 @@ class Generate():
                             cobble = False
                             Stick = False
                             Table = False
+                            Iron = False
+                            Furnace = False
                             self.DistanceHighLight = dist
                             closest = (x, y)
                     if self.TileListLayer2[y][x] == 101 or self.TileListLayer2[y][x] == 102 :
@@ -437,6 +452,8 @@ class Generate():
                             Chest = False
                             Stick = False
                             Table = False
+                            Iron = False
+                            Furnace = False
                             self.DistanceHighLight = dist
                             closest = (x, y)
                     if self.TileListLayer2[y][x] == 40 or self.TileListLayer2[y][x] == 41 :
@@ -448,6 +465,8 @@ class Generate():
                             Stone = False
                             Stick = False
                             Table = False
+                            Iron = False
+                            Furnace = False
                             self.DistanceHighLight = dist
                             closest = (x, y)
                     if self.TileList[y][x] == 6 or self.TileList[y][x] == 8 :
@@ -460,6 +479,8 @@ class Generate():
                                         Stick = True
                                         Table = False
                                         cobble = False
+                                        Iron = False
+                                        Furnace = False
                                         self.DistanceHighLight = dist
                                         closest = (x, y)
                     if self.TileList[y][x] == 7 or self.TileList[y][x] == 9 :
@@ -471,6 +492,8 @@ class Generate():
                             Stick = False
                             cobble = True
                             Table = False
+                            Iron = False
+                            Furnace = False
                             self.DistanceHighLight = dist
                             closest = (x, y)
                     if self.TileListLayer2[y][x] == 43 or self.TileListLayer2[y][x] == 44 :
@@ -482,9 +505,38 @@ class Generate():
                             Stick = False
                             cobble = False
                             Table = True
+                            Iron = False
+                            Furnace = False
                             self.CloseTOCrafting = True
                             self.DistanceHighLight = dist
                             closest = (x, y)
+                    if self.TileListLayer2[y][x] == 103 or self.TileListLayer2[y][x] == 104 :
+                        self.TileListLayer2[y][x] = 103
+                        dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
+                        if dist < self.DistanceHighLight:
+                            Chest = False
+                            Stone = False
+                            Stick = False
+                            cobble = False
+                            Table = False
+                            Iron = True
+                            Furnace = False
+                            self.DistanceHighLight = dist
+                            closest = (x, y)
+                    if self.TileListLayer2[y][x] == 45 or self.TileListLayer2[y][x] == 46 :
+                        self.TileListLayer2[y][x] = 45
+                        dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
+                        if dist < self.DistanceHighLight:
+                            Chest = False
+                            Stone = False
+                            Stick = False
+                            cobble = False
+                            Table = False
+                            Iron = False
+                            Furnace = True
+                            self.DistanceHighLight = dist
+                            closest = (x, y)
+                    
 
                     
             if closest:
@@ -516,6 +568,16 @@ class Generate():
                     self.TileListLayer2[y][x] = 44
                     self.NearChest = False
                     self.ViewingChest = False
+                elif Iron :
+                    x, y = closest
+                    self.TileListLayer2[y][x] = 104
+                    self.NearChest = False
+                    self.ViewingChest = False
+                elif Furnace:
+                    x, y = closest
+                    self.TileListLayer2[y][x] = 46
+                    self.NearChest = False
+                    self.ViewingChest = False
                 else:
                     self.CloseTOCrafting = False
                     x, y = closest
@@ -542,6 +604,10 @@ class Generate():
                                  if Chance == 2:
                                      self.StoneHealth[(x,y)] = self.health
                                      self.TileListLayer2[y][x] = 101
+                                     ChanceIRON = rng.randint(1, 7)
+                                     if ChanceIRON == 2:
+                                        self.TileListLayer2[y][x] = 103
+                                        self.StoneHealth[(x,y)] = self.health
      
      def Grow(self):
          Timer = pygame.time.get_ticks()
@@ -550,7 +616,7 @@ class Generate():
              self.LastTriggered = sec + 30
              for y, row in enumerate(self.TileList):
                 for x, tile in enumerate(row):
-                    que  = rng.randint(0, 32)
+                    que  = rng.randint(0, 50)
                     if que == 1 :
                         quing  = rng.randint(0, 1)
                         if quing == 0:
@@ -570,7 +636,11 @@ class Generate():
                         if Chance == 2:
                             self.StoneHealth[(x,y)] = self.health
                             self.TileListLayer2[y][x] = 101
-                                
+                            ChanceIRON = rng.randint(1, 7)
+                            if ChanceIRON == 2:
+                                self.TileListLayer2[y][x] = 103
+                                self.StoneHealth[(x,y)] = self.health
+                                                      
      def CutDown(self):
             for y, row in enumerate(self.TileList):
                 for x, tile in enumerate(row):
@@ -640,6 +710,8 @@ class Generate():
               CurrentImage = self.Campfire
         elif self.CurrentBuild == 43:
               CurrentImage = self.WorkBench
+        elif self.CurrentBuild == 44:
+              CurrentImage = self.Furnace
         if not self.CurrentBuild == -2:
             Preview = CurrentImage.copy()
             Preview.set_alpha(120)
@@ -664,6 +736,11 @@ class Generate():
                  return
              if not self.HasItem("Stone", 5):
                  return
+         #if self.CurrentBuild == 44 :
+                      #if not self.HasItem("Wood", 10):
+                          #return
+                      #if not self.HasItem("Stone", 50):
+                          #return
              
          mouseX, mouseY = pygame.mouse.get_pos()
          tileX = int((mouseX + camera.offset.x) // 64)
@@ -697,8 +774,10 @@ class Generate():
                 if self.TileList[tileY][tileX] == 0 or self.TileList[tileY][tileX] == 1 or self.TileList[tileY][tileX] == 2 or self.TileList[tileY][tileX] == 3  or self.TileList[tileY][tileX] == 4 :
                     self.TileListLayer2[tileY][tileX] = 42
          elif self.CurrentBuild == 43 :
-             #if self.TileList[tileY][tileX] ==14 or self.TileList[tileY][tileX] == 31 :
+             if self.TileList[tileY][tileX] ==14 or self.TileList[tileY][tileX] == 31 :
                  self.TileListLayer2[tileY][tileX] = 43
+         elif self.CurrentBuild == 44 :
+                self.TileListLayer2[tileY][tileX] = 45
          elif self.CurrentBuild == -2 :
              if self.TileList[tileY][tileX] in (14, 15, 16, 19, 30):
                 self.AddItem("Wood")
@@ -728,6 +807,9 @@ class Generate():
          if self.CurrentBuild == 42 :
              self.RemoveItem("Stone")
              self.RemoveItem("Wood", 15)
+         if self.CurrentBuild == 44 :
+            self.RemoveItem("Wood", 10)
+            self.RemoveItem("Stone", 50)
   
      def LoadLayer2(self, camera, screen):
       x0, y0, x1, y1 = self.VisibleRange(camera, screen)
@@ -742,6 +824,13 @@ class Generate():
                 continue
             if q == 101 :
                 CurrentImage = self.Stone
+            if q == 103 :
+                CurrentImage = self.IronOre
+            if q == 104 :
+                if self.HitIron and pygame.time.get_ticks() - self.HitStoneTimer < self.HitStoneDuration:
+                    CurrentImage = self.IronOreHit
+                else:
+                    CurrentImage = self.IronOreMarked
             if q == 102:
                 if self.HitStone and pygame.time.get_ticks() - self.HitStoneTimer < self.HitStoneDuration:
                     CurrentImage = self.StoneHit
@@ -757,6 +846,10 @@ class Generate():
                 CurrentImage = self.WorkBench
             if q == 44:
                 CurrentImage = self.WorkBenchLight
+            if q == 45:
+                CurrentImage = self.Furnace
+            if q == 46:
+                CurrentImage = self.FurnaceMarked
             if q in self.WallImages:
                 screen.blit(self.WallImages[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
             elif q in self.DoorImages:
@@ -902,6 +995,8 @@ class Generate():
                          CurrentImage = self.MiniTable
                      if q == 42 :
                          CurrentImage = self.MiniCampFire
+                     if q == 103 or q == 104:
+                         CurrentImage = self.MiniIron
                      self.MiniMap.blit(CurrentImage, (x * MiniTileSize[0], y * MiniTileSize[1]))
                      CurrentTile[0] += 64 
                  CurrentTile[1] += 64
@@ -1007,4 +1102,18 @@ class Generate():
              for rect in self.GuiRects:
                  if rect.collidepoint(mouse):
                      return True
-             return False               
+             return False       
+     
+     def MineIron(self):
+         for y, row in enumerate(self.TileList):
+                     for x, tile in enumerate(row):
+                         if self.TileListLayer2[y][x] == 104 :
+                             self.StoneHealth[(x,y)] -= 1
+                             self.HitStoneTimer = pygame.time.get_ticks()
+                             self.HitIron = True
+                             if self.StoneHealth[(x,y)] == 0:
+                                 self.TileListLayer2[y][x] = 0
+                                 randomIron = rng.randint(1, 3)
+                                 self.AddItem("Iron" , randomIron)
+                                 del self.StoneHealth[(x,y)]
+                 
