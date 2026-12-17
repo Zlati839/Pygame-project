@@ -165,7 +165,11 @@ class Generate():
         self.HitStoneDuration = 100
         self.CloseTOCrafting = False
 
-        self.Recipes = {"Pickaxe": {"Wood": 25,"Stone": 30}, "Axe": {"Wood": 25,"Stone": 25} , "Tourch": {"Wood": 10 , "Stone": 3} ,}
+        self.FurnaceMaterial = {}
+        self.FurnaceFuel = {}
+        self.FurnaceProduct = {}
+
+        self.Recipes = {"Pickaxe": {"Wood": 25,"Stone": 30}, "Axe": {"Wood": 25,"Stone": 25} , "Tourch": {"Wood": 10 , "Stone": 3} , "Clock" : {"IronIngot": 20}}
      
      def Regenerate(self):
          self.widthStoneTile = rng.randint(20, 40)
@@ -283,19 +287,55 @@ class Generate():
 
      def AddItemToChest(self, item, amount=1):
             self.ChestInventoryItems[item] = self.ChestInventoryItems.get(item, 0) + amount
+     def AddItemToFurnaceMat(self, item, amount=1):
+                 self.FurnaceMaterial[item] = self.FurnaceMaterial.get(item, 0) + amount
+     def AddItemToFurnaceFuel(self, item, amount=1):
+                      self.FurnaceFuel[item] = self.FurnaceFuel.get(item, 0) + amount
+     def AddItemToFurnaceResult(self, item, amount=1):
+            self.FurnaceProduct[item] = self.FurnaceProduct.get(item, 0) + amount
 
      def HasItem(self, item, amount=1):
             return self.Inventory.get(item, 0) >= amount
+     def HasFuel(self, item, amount=1):
+                 return self.FurnaceFuel.get(item, 0) >= amount
+     def HasMaterial(self, item, amount=1):
+                      return self.FurnaceMaterial.get(item, 0) >= amount
 
      def ExchangeToChest(self, item, amount=1):
          if amount > 0 and self.RemoveItem(item, amount):
             self.AddItemToChest(item, amount)
             print(self.ChestInventoryItems)
-
+    
      def ExchangeToInventory(self, item, amount=1):
               if amount > 0 and self.RemoveItemChest(item, amount):
                  self.AddItem(item, amount)
+     
+     def ExchangeToFurnaceMat(self, item, amount=1):
+              if amount > 0 and self.RemoveItem(item, amount):
+                 self.AddItemToFurnaceMat(item, amount)
+     
+     def ExchangeToFurnaceFuel(self, item, amount=1):
+                   if amount > 0 and self.RemoveItem(item, amount):
+                      self.AddItemToFurnaceFuel(item, amount)
 
+
+     def ExchangeToInventoryMat(self, item, amount=1):
+                   if amount > 0 and self.RemoveMaterial(item, amount):
+                      self.AddItem(item, amount)
+
+     def ExchangeToInventoryFuel(self, item, amount=1):
+                        if amount > 0 and self.RemoveFuel(item, amount):
+                           self.AddItem(item, amount)
+
+     def ExchangeToInventoryProduct(self, item, amount=1):
+                             if amount > 0 and self.RemoveProduct(item, amount):
+                                self.AddItem(item, amount)
+     
+     def ExchangeToInventory(self, item, amount=1):
+                             if amount > 0 and self.RemoveProduct(item, amount):
+                                self.AddItem(item, amount)
+     
+          
      def RemoveItem(self, item, amount=1):
       if self.Inventory.get(item, 0) >= amount:
         self.Inventory[item] -= amount
@@ -304,6 +344,30 @@ class Generate():
         return True
       return False
 
+     def RemoveFuel(self, item, amount=1):
+           if self.FurnaceFuel.get(item, 0) >= amount:
+             self.FurnaceFuel[item] -= amount
+             if self.FurnaceFuel[item] == 0:
+                 del self.FurnaceFuel[item]
+             return True
+           return False
+
+     def RemoveMaterial(self, item, amount=1):
+                if self.FurnaceMaterial.get(item, 0) >= amount:
+                  self.FurnaceMaterial[item] -= amount
+                  if self.FurnaceMaterial[item] == 0:
+                      del self.FurnaceMaterial[item]
+                  return True
+                return False
+
+     def RemoveProduct(self, item, amount=1):
+                     if self.FurnaceProduct.get(item, 0) >= amount:
+                       self.FurnaceProduct[item] -= amount
+                       if self.FurnaceProduct[item] == 0:
+                           del self.FurnaceProduct[item]
+                       return True
+                     return False
+    
      def RemoveItemChest(self, item, amount=1):
            if self.ChestInventoryItems.get(item, 0) >= amount:
              self.ChestInventoryItems[item] -= amount
@@ -535,40 +599,47 @@ class Generate():
                             Iron = False
                             Furnace = True
                             self.DistanceHighLight = dist
+                            self.CloseTOFurnace = True
                             closest = (x, y)
                     
 
                     
             if closest:
                 if Stone:
+                    self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
                     x, y = closest
                     self.TileListLayer2[y][x] = 102
                     self.NearChest = False
                     self.ViewingChest = False
                 elif Chest:
+                    self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
                     x, y = closest
                     self.TileListLayer2[y][x] = 41
                     self.NearChest = True
                 elif Stick:
+                    self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
                     x, y = closest
                     self.TileList[y][x] = 8
                     self.NearChest = False
                     self.ViewingChest = False
                 elif cobble :
+                    self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
                     x, y = closest
                     self.TileList[y][x] = 9
                     self.NearChest = False
                     self.ViewingChest = False
                 elif Table :
+                    self.CloseTOFurnace = False
                     x, y = closest
                     self.TileListLayer2[y][x] = 44
                     self.NearChest = False
                     self.ViewingChest = False
                 elif Iron :
+                    self.CloseTOFurnace = False
                     x, y = closest
                     self.TileListLayer2[y][x] = 104
                     self.NearChest = False
@@ -579,6 +650,7 @@ class Generate():
                     self.NearChest = False
                     self.ViewingChest = False
                 else:
+                    self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
                     x, y = closest
                     self.TileList[y][x] = 12
@@ -586,6 +658,7 @@ class Generate():
                     self.NearChest = False
                     self.ViewingChest = False
             else:
+                self.CloseTOFurnace = False
                 self.CloseTOCrafting = False
                 self.NearChest = False
                 self.ViewingChest = False
@@ -616,7 +689,7 @@ class Generate():
              self.LastTriggered = sec + 30
              for y, row in enumerate(self.TileList):
                 for x, tile in enumerate(row):
-                    que  = rng.randint(0, 50)
+                    que  = rng.randint(0, 70)
                     if que == 1 :
                         quing  = rng.randint(0, 1)
                         if quing == 0:
@@ -736,11 +809,11 @@ class Generate():
                  return
              if not self.HasItem("Stone", 5):
                  return
-         #if self.CurrentBuild == 44 :
-                      #if not self.HasItem("Wood", 10):
-                          #return
-                      #if not self.HasItem("Stone", 50):
-                          #return
+         if self.CurrentBuild == 44 :
+                      if not self.HasItem("Wood", 10):
+                          return
+                      if not self.HasItem("Stone", 50):
+                          return
              
          mouseX, mouseY = pygame.mouse.get_pos()
          tileX = int((mouseX + camera.offset.x) // 64)
@@ -1082,7 +1155,8 @@ class Generate():
             self.CurrentRecipie = self.Recipes["Axe"]
         elif self.recipieId == 3:
                     self.CurrentRecipie = self.Recipes["Tourch"]
-
+        elif self.recipieId == 4:
+                self.CurrentRecipie = self.Recipes["Clock"]
      def IsMouseOverGui(self):
              mouse = pygame.mouse.get_pos()
              screen = pygame.display.get_surface()
@@ -1115,5 +1189,16 @@ class Generate():
                                  self.TileListLayer2[y][x] = 0
                                  randomIron = rng.randint(1, 3)
                                  self.AddItem("Iron" , randomIron)
-                                 del self.StoneHealth[(x,y)]
-                 
+                                 del self.StoneHealth[(x,y)]   
+    
+     def Cook(self):
+        Timer = pygame.time.get_ticks()
+        sec = Timer/ 1000
+        if sec >= self.LastTriggeredTimer2:
+            self.LastTriggeredTimer2 = sec + 0.5
+            if self.HasFuel("Wood"):
+                if self.HasMaterial("Iron"):
+                  self.AddItemToFurnaceResult("IronIngot", 1 )
+                  self.RemoveFuel("Wood")
+                  self.RemoveMaterial("Iron")
+                  

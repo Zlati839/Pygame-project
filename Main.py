@@ -1,8 +1,6 @@
 #Main issues 
-#Add iron to minimap
-#Add smelter 
-#Add iron Ingots
-#Add clock
+#Add smelter too minimap
+#Make inventory limit items 
 #Add buckets
 #Add beds
 #Add health and stanima
@@ -46,6 +44,7 @@ Green = False
 Blue = False
 Yellow = True
 Red = False
+Cooking = False
 
 
 class Player():
@@ -111,6 +110,7 @@ class Player():
 class Inventory():
      def __init__(self ):
         #Images 
+        self.FurnaceBase = pygame.image.load("TileSet/FurnaceBase.png").convert_alpha()
         self.CraftBase = pygame.image.load("TileSet/CraftingMenuBase.png").convert_alpha()
         self.CraftButton = pygame.image.load("TileSet/CraftButton.png").convert_alpha()
         self.WoodGui = pygame.image.load("TileSet/WoodGui.png").convert_alpha()
@@ -127,7 +127,8 @@ class Inventory():
         self.StoneMode = pygame.image.load("TileSet/StoneMode.png").convert_alpha()
         self.UtilityMode = pygame.image.load("TileSet/Chest.png").convert_alpha()
         self.RemoveMode = pygame.image.load("TileSet/Removal_Mode.png").convert_alpha()
-
+        self.IronBar = pygame.image.load("TileSet/IronBar.png").convert_alpha()
+        self.Clock = pygame.image.load("TileSet/Clock.png").convert_alpha()
         # Rects and Placement cords
         self.rectBackPack = self.BackPack.get_rect(topleft = (0,20))
         self.rectBuilding = self.Builder.get_rect(topleft=(self.rectBackPack.x + self.Builder.get_width(),self.rectBackPack.y))
@@ -153,6 +154,7 @@ class Inventory():
         self.BuildSlot6 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
         self.BuildSlot7 = pygame.Surface((int(self.BuildGui.get_width() / 1.2), int(self.BuildGui.get_height() / 8.5)),pygame.SRCALPHA)
         self.DisplaySlotWood = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
+        self.DisplaySlotIron = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
         self.DisplaySlotStone = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
         #Placement cords that need to be here
         self.xSlot  = (self.Inventory.get_width() - self.InventorySlot1.get_width()) / 2
@@ -164,6 +166,8 @@ class Inventory():
         self.SeedX = (self.InventorySlot1.get_width() - self.Seeds.get_width())/2 
         self.CraftX = ScreenWidth - self.CraftBase.get_width()*2
         self.CraftY = self.CraftBase.get_height() // 9
+        self.FurnaceX = ScreenWidth - self.FurnaceBase.get_width()*2
+        self.FurnaceY = self.FurnaceBase.get_height() // 9
         self.CraftButtonRect = self.CraftButton.get_rect(topleft = (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()* 0.5))
         self.Pickaxe = pygame.image.load("TileSet/Pickaxe.png").convert_alpha()
         self.Axe = pygame.image.load("TileSet/Axe.png").convert_alpha()
@@ -175,7 +179,19 @@ class Inventory():
         self.CraftSlot4 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftThing = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.FurnaceMaterial = pygame.Surface((int(self.CraftBase.get_width() / 5), int(self.CraftBase.get_height() / 5)),pygame.SRCALPHA)
+        self.FurnaceFuel = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.FurnaceProduct = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.SlotMaterial = {}
+        self.Materialx = self.FurnaceX + self.FurnaceBase.get_width() / 8
+        self.Materialy = self.FurnaceY + self.FurnaceMaterial.get_height() - self.FurnaceMaterial.get_height() / 25
+        self.Fuelx = self.FurnaceX + self.FurnaceBase.get_width() / 2.5
+        self.Fuely = self.FurnaceY + self.FurnaceMaterial.get_height() * 3.8
+        self.Productx = self.FurnaceX + self.FurnaceBase.get_width() / 1.55
+        self.Producty = self.FurnaceY + self.FurnaceMaterial.get_height() - self.FurnaceMaterial.get_height() / 25
+        self.FurnaceProductRect = self.FurnaceProduct.get_rect(topleft = (self.Productx ,self.Producty))
+        self.FurnaceFuelRect = self.FurnaceFuel.get_rect(topleft = (self.Fuelx ,self.Fuely))
+        self.FurnaceMaterialRect = self.FurnaceMaterial.get_rect(topleft = (self.Materialx ,self.Materialy)) 
      def DragForward(self, rect, target, Start, targetBuild):
         if Building:
             destination = targetBuild
@@ -237,6 +253,14 @@ class Inventory():
                     draw_text(f"{Map.Inventory.get('Iron', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.blit(self.Iron, (10, 10))
+                elif items[i][0] == "Clock":
+                    draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Clock, (10, 10))
+                elif items[i][0] == "IronIngot":
+                                    draw_text(f"{Map.Inventory.get('IronIngot', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                                    slot = getattr(self, f"InventorySlot{i+1}")
+                                    slot.blit(self.IronBar, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -266,30 +290,40 @@ class Inventory():
         self.CraftThing.fill((0, 0, 0, 0))
         self.DisplaySlotWood.fill((0, 0, 0, 0))
         self.DisplaySlotStone.fill((0, 0, 0, 0))
+        self.DisplaySlotIron.fill((0,0,0,0))
         recipe = Map.CurrentRecipie
         wood_required = recipe.get("Wood", 0)
         Stone_required = recipe.get("Stone", 0)
+        Iron_required = recipe.get("IronIngot", 0)
         screen.blit(self.CraftBase, (self.CraftX, self.CraftY))
         screen.blit(self.CraftButton, self.CraftButtonRect)
         matXWood = self.DisplaySlotWood.get_width()/2 - self.Wood.get_width()
-        numbermatWoodX = matXWood + matXWood + matXWood /2
+        numbermatWoodX = matXWood + matXWood + matXWood /1.3
         self.DisplaySlotWood.blit(self.Wood,(matXWood,0))
         self.DisplaySlotStone.blit(self.Stone,(matXWood,0)) 
+        self.DisplaySlotIron.blit(self.IronBar,(matXWood,0)) 
         currentColorWood = (255, 255, 255)
         currentColorStone = (255, 255, 255)
+        currentColorSteel = (255, 255, 255)
         if Map.Inventory.get('Wood', 0) >= wood_required:
             currentColorWood = (0, 255, 0)
         if Map.Inventory.get('Stone', 0) >= Stone_required:
                 currentColorStone = (0, 255, 0)
+        if Map.Inventory.get('IronIngot', 0) >= Iron_required:
+                        currentColorSteel = (0, 255, 0)
         if recipe:
-            draw_text(f"{Map.Inventory.get('Wood', 0)}/{wood_required}",tutorial_font,currentColorWood,numbermatWoodX , 1,self.DisplaySlotWood)
-            draw_text(f"{Map.Inventory.get('Stone', 0)}/{Stone_required}",tutorial_font,currentColorStone,numbermatWoodX , 1,self.DisplaySlotStone)
+            draw_text(f"{Map.Inventory.get('Wood', 0)}/{wood_required}",tutorial_font,currentColorWood,numbermatWoodX , self.DisplaySlotWood.get_height()/3 ,self.DisplaySlotWood)
+            draw_text(f"{Map.Inventory.get('Stone', 0)}/{Stone_required}",tutorial_font,currentColorStone,numbermatWoodX , self.DisplaySlotWood.get_height()/3 ,self.DisplaySlotStone)
+            draw_text(f"{Map.Inventory.get('IronIngot', 0)}/{Iron_required}",tutorial_font,currentColorSteel,numbermatWoodX , self.DisplaySlotWood.get_height()/3,self.DisplaySlotIron)
+
         if Map.recipieId == 1:
             self.CraftThing.blit(self.Pickaxe,(0,0))
         elif Map.recipieId == 2:
             self.CraftThing.blit(self.Axe,(0,0))
         elif Map.recipieId == 3:
-                    self.CraftThing.blit(self.Tourch,(0,0))
+            self.CraftThing.blit(self.Tourch,(0,0))
+        elif Map.recipieId == 4:
+            self.CraftThing.blit(self.Clock,(0,0))
         for i in range(5):
             currentImage = None
             slot = getattr(self, f"CraftSlot{i+1}")
@@ -299,6 +333,8 @@ class Inventory():
                 currentImage = self.Axe 
             if i == 2 :
                 currentImage = self.Tourch
+            if i == 3:
+                currentImage = self.Clock
             x = self.CraftX + 1
             y = self.CraftY + i * (slot.get_height() + 10)
             self.CraftSlotPos = getattr(self, "CraftSlotPos", {})
@@ -307,8 +343,11 @@ class Inventory():
                 slot.blit(currentImage , (10,10))
             screen.blit(slot, ( x  , y))
         screen.blit(self.CraftThing, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 0.85 ,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 2  ))
-        screen.blit(self.DisplaySlotWood, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
-        screen.blit(self.DisplaySlotStone, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.1 ))
+        if Map.recipieId in (1,2,3):
+             screen.blit(self.DisplaySlotWood, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
+             screen.blit(self.DisplaySlotStone, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.1 ))
+        else:
+            screen.blit(self.DisplaySlotIron, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
      def Craft(self):
         recipe = Map.CurrentRecipie
         wood_required = recipe.get("Wood", 0)
@@ -326,6 +365,29 @@ class Inventory():
                 Map.AddItem("Tourch")
                 Map.RemoveItem("Wood",10)
                 Map.RemoveItem("Stone",3)
+            if Map.recipieId == 4 and not Map.HasItem("Clock") :
+                Map.AddItem("Clock")
+                Map.RemoveItem("IronIngot",20)
+     def DisplayFurncae(self):
+         self.FurnaceFuel.fill((0,0,0,0))
+         self.FurnaceMaterial.fill((0,0,0,0))
+         self.FurnaceProduct.fill((0,0,0,0))
+         for material, amount in Map.FurnaceMaterial.items():
+            if material == "Iron":
+                 draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceMaterial)
+                 self.FurnaceMaterial.blit(self.Iron, (10, 10))
+         for material, amount in Map.FurnaceFuel.items():
+                     if material == "Wood":
+                          draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceFuel)
+                          self.FurnaceFuel.blit(self.Wood, (10, 10))
+         for material, amount in Map.FurnaceProduct.items():
+                              if material == "IronIngot":
+                                   draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceProduct)
+                                   self.FurnaceProduct.blit(self.IronBar, (10, 10))
+         screen.blit(self.FurnaceBase , (self.FurnaceX , self.FurnaceY))
+         screen.blit(self.FurnaceMaterial, self.FurnaceMaterialRect)
+         screen.blit(self.FurnaceFuel, self.FurnaceFuelRect)
+         screen.blit(self.FurnaceProduct, self.FurnaceProductRect)
 
             
 
@@ -464,7 +526,7 @@ def Restart():
     Wilderness = 0
      
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking 
     while Game:
         if Playing :
             if Red:
@@ -529,6 +591,11 @@ async def main():
                 HasTourch = True
             else :
                 HasTourch = False
+            if Cooking :
+                inventory.DisplayFurncae()
+            if Map.HasItem("Clock"):
+                draw_text(f"{Wilderness.TimeText}", tutorial_font, (255, 255, 255),Wilderness.x + Wilderness.GuideBook.get_width()/2 , Wilderness.y + Wilderness.GuideBook.get_height()* 1.2 , screen)
+            Map.Cook()
             if Paused:
                 screen.blit(Menus.Pausebg,(0,0))
                 draw_text("Paused", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
@@ -556,7 +623,25 @@ async def main():
                                     Map.recipieId = 2
                                 elif i == 2 :
                                     Map.recipieId = 3
+                                elif i == 3 :
+                                    Map.recipieId = 4
                 if event.type == pygame.MOUSEBUTTONDOWN:
+                    if Cooking:
+                        if inventory.FurnaceProductRect.collidepoint(event.pos):
+                            Map.ExchangeToInventoryProduct("IronIngot" , Map.FurnaceProduct.get('IronIngot', 0))
+                        if inventory.FurnaceFuelRect.collidepoint(event.pos):
+                            Map.ExchangeToInventoryFuel("Wood" , Map.FurnaceFuel.get('Wood', 0))
+                        if inventory.FurnaceMaterialRect.collidepoint(event.pos):
+                            Map.ExchangeToInventoryMat("Iron" , Map.FurnaceMaterial.get('Iron', 0))                      
+                        for i in range(7):
+                            pos = getattr(inventory, f"InventorySlotPos{i+1}")
+                            size = getattr(inventory, f"InventorySlot{i+1}").get_size()
+                            if pygame.Rect(pos, size).collidepoint(event.pos):
+                                material = inventory.SlotMaterial.get(i)      
+                                if material == "Iron":
+                                    Map.ExchangeToFurnaceMat("Iron", Map.Inventory.get("Iron", 0))
+                                if material == "Wood":
+                                    Map.ExchangeToFurnaceFuel("Wood", Map.Inventory.get("Wood", 0))
                     if Map.ViewingChest:
                         for i in range(7):
                             pos = getattr(inventory, f"InventorySlotPos{i+1}")
@@ -638,6 +723,8 @@ async def main():
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_e and Map.CloseTOCrafting and not Paused:
                         Crafting = not Crafting
+                    if event.key == pygame.K_e and Map.CloseTOFurnace and not Paused:
+                        Cooking = not Cooking
                     if event.key == pygame.K_RIGHT:
                         if Wilderness.CurrentPage != 2:
                             Wilderness.CurrentPage += 1 
@@ -646,6 +733,12 @@ async def main():
                             Wilderness.CurrentPage -= 1 
                     if event.key == pygame.K_0 and not Building and not Paused:
                         Map.GrowAll()
+                        Map.AddItem("Tourch")
+                        Map.AddItem("Pickaxe")
+                        Map.AddItem("Axe")
+                        Map.AddItem("IronIngot" , 50)
+                        Map.AddItem("Wood" , 50)
+                        Map.AddItem("Stone" , 50)
                 if event.type == pygame.KEYDOWN:
                     if WoodMode:
                         if event.key == pygame.K_1 and Building:
