@@ -647,6 +647,7 @@ class Generate():
                     x, y = closest
                     self.TileListLayer2[y][x] = 102
                     self.NearChest = False
+                    self.NearBed = False
                     self.ViewingChest = False
                 elif Chest:
                     self.CloseTOFurnace = False
@@ -654,6 +655,7 @@ class Generate():
                     x, y = closest
                     self.TileListLayer2[y][x] = 41
                     self.NearChest = True
+                    self.NearBed = False
                 elif Stick:
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
@@ -661,6 +663,7 @@ class Generate():
                     self.TileList[y][x] = 8
                     self.NearChest = False
                     self.ViewingChest = False
+                    self.NearBed = False
                 elif cobble :
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
@@ -668,30 +671,36 @@ class Generate():
                     self.TileList[y][x] = 9
                     self.NearChest = False
                     self.ViewingChest = False
+                    self.NearBed = False
                 elif Table :
                     self.CloseTOFurnace = False
                     x, y = closest
                     self.TileListLayer2[y][x] = 44
                     self.NearChest = False
                     self.ViewingChest = False
+                    self.NearBed = False
                 elif Iron :
                     self.CloseTOFurnace = False
                     x, y = closest
                     self.TileListLayer2[y][x] = 104
                     self.NearChest = False
                     self.ViewingChest = False
+                    self.NearBed = False
                 elif Furnace:
                     x, y = closest
                     self.TileListLayer2[y][x] = 46
-                    self.NearChest = False
+                    self.NearChest = False 
                     self.ViewingChest = False
+                    self.NearBed = False
                 elif Bed:
                     x, y = closest
                     self.TileListLayer2[y][x] = 52
                     self.TileListLayer2[y - 1][x] = 53
                     self.NearChest = False
                     self.ViewingChest = False
+                    self.NearBed = True
                 else:
+                    self.NearBed = False
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
                     x, y = closest

@@ -18,6 +18,7 @@ ScreenHeight = screen.get_height()
 LoadLock = False
 Brightness = pygame.Surface((ScreenWidth, ScreenHeight), pygame.SRCALPHA)
 Bright = 0
+Sleeper = pygame.Surface((ScreenWidth, ScreenHeight), pygame.SRCALPHA)
 
 #Gui Variables
 Building = False    
@@ -32,6 +33,8 @@ Booking = False
 Settings = False
 Paused = False
 HasTourch = False
+Sleep = False
+Anim = 0
 #Player size and clock
 PlayerSize = (40, 40)
 clock = pygame.time.Clock()
@@ -428,6 +431,7 @@ bigger_font = pygame.font.SysFont("None", 50)
 MASSIVE_font = pygame.font.SysFont("None", 80)
 class World():
     def __init__(self):
+        self.TimeOffset = 0
         self.CurrentDayPart = "Day"
         self.CurrentPage = 1
         self.BackgroundSettings = pygame.image.load("TileSet/SettingsBg.png").convert_alpha()
@@ -447,9 +451,12 @@ class World():
             screen.blit(self.Page1, (x , y))
         if self.CurrentPage == 2 :
             screen.blit(self.Page2, (x , y))
+    def SetHour(self, hour):
+        self.TimeOffset = (hour - 7) * 60 - pygame.time.get_ticks() // 1000
+        self.LastTriggered = 0
     def DaytimeThing(self):
         self.Timer = pygame.time.get_ticks()
-        Min = self.Timer // 1000
+        Min = int(self.Timer // 1000 + self.TimeOffset)
         Hour = (Min / 60 + 7) % 24
         if Hour >= 6 and Hour < 7:
             self.CurrentDayPart = "Sun rise"
@@ -549,9 +556,29 @@ def Restart():
     Map.GenerateStone()
     Map.GrowNow()
     Wilderness = 0
+Goal = 0
+idk = False
+def SleepTimer():
+    global Anim, Sleep, Goal , idk
+    TimerSleep = pygame.time.get_ticks() / 1000
+    if idk :
+        Goal = TimerSleep + 2
+        idk = False
+    if TimerSleep >= Goal:
+        if Wilderness.CurrentDayPart == "Day":
+            Wilderness.SetHour(23)    
+        elif Wilderness.CurrentDayPart == "Night":
+            Wilderness.SetHour(7)       
+        elif Wilderness.CurrentDayPart == "Sun set":
+            Wilderness.SetHour(6)      
+        elif Wilderness.CurrentDayPart == "Sun rise":
+            Wilderness.SetHour(22)   
+        Sleep = False
+        Anim = 0
+
      
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking ,inventoryFull,FilledBucket
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking ,inventoryFull,FilledBucket,Sleep,Anim,idk 
     while Game:
         if Playing :
             if Red:
@@ -632,6 +659,13 @@ async def main():
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 else:
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+
+            if Sleep:
+                Anim = min(Anim + 10, 255)
+                Sleeper.fill((0, 0, 0, Anim))
+                screen.blit(Sleeper, (0, 0))
+                SleepTimer()
+
             Map.GuiRects = gui_rects
             for event in pygame.event.get():
                 if event.type == pygame.MOUSEBUTTONDOWN:
@@ -779,6 +813,9 @@ async def main():
                       elif FilledBucket == True:
                           Map.SpillWater(player)
                           FilledBucket = False
+                    if event.key == pygame.K_e and Map.NearBed and not Paused:
+                        Sleep = True
+                        idk = True
                     if event.key == pygame.K_e and Map.CloseTOCrafting and not Paused:
                         Crafting = not Crafting
                     if event.key == pygame.K_e and Map.CloseTOFurnace and not Paused:
