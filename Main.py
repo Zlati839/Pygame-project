@@ -1,7 +1,4 @@
 #Main issues 
-#Add smelter too minimap
-#Make inventory limit items 
-#Add buckets
 #Add beds
 #Add health and stanima
 import pygame
@@ -45,6 +42,8 @@ Blue = False
 Yellow = True
 Red = False
 Cooking = False
+inventoryFull = False
+FilledBucket = False
 
 
 class Player():
@@ -95,7 +94,7 @@ class Player():
         self.pos.y += self.velocity_y * dt
         self.pos.x = max(0, min(self.pos.x, Map.Map_Width - self.width))
         self.pos.y = max(0, min(self.pos.y, Map.Map_Height - self.height))    
-        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron"):
+        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron","Bed"):
             self.pos = old_pos
             self.rect.topleft = self.pos
     def PlayerRespawn(self):
@@ -110,6 +109,8 @@ class Player():
 class Inventory():
      def __init__(self ):
         #Images 
+        self.Bcuket = pygame.image.load("TileSet/BucketEmpty.png").convert_alpha()
+        self.BcuketFull = pygame.image.load("TileSet/BucketFull.png").convert_alpha()
         self.FurnaceBase = pygame.image.load("TileSet/FurnaceBase.png").convert_alpha()
         self.CraftBase = pygame.image.load("TileSet/CraftingMenuBase.png").convert_alpha()
         self.CraftButton = pygame.image.load("TileSet/CraftButton.png").convert_alpha()
@@ -215,11 +216,17 @@ class Inventory():
          if Utility:
              screen.blit(self.UtilityGui , (self.GuiBuildsX ,self.GuiBuildsY ))
      def UpdateInventory(self):
+         count = len(Map.Inventory)
          items = list(Map.Inventory.items())
          self.SlotMaterial.clear() 
          self.rectInvetory.topleft = (self.rectBackPack.x - self.Inventory.get_width(),self.rectBackPack.y)
          self.rectBuilding.topleft = (self.rectBackPack.x + self.Builder.get_width(),self.rectBackPack.y)
          self.rectGui.topleft = (self.rectInvetory.x - self.BuildGui.get_width(),self.rectBackPack.y)
+         if count >= 7 :
+             global inventoryFull
+             inventoryFull = True
+         else :
+             inventoryFull = False
          for i in range(7):
             slot = getattr(self, f"InventorySlot{i+1}")
             slot.fill((0, 0, 0, 0))
@@ -258,9 +265,17 @@ class Inventory():
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.blit(self.Clock, (10, 10))
                 elif items[i][0] == "IronIngot":
-                                    draw_text(f"{Map.Inventory.get('IronIngot', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
-                                    slot = getattr(self, f"InventorySlot{i+1}")
-                                    slot.blit(self.IronBar, (10, 10))
+                    draw_text(f"{Map.Inventory.get('IronIngot', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.IronBar, (10, 10))
+                elif items[i][0] == "Bucket":
+                    global FilledBucket
+                    draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    if FilledBucket :
+                        slot.blit(self.BcuketFull, (10, 10))
+                    else:
+                        slot.blit(self.Bcuket, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -324,6 +339,8 @@ class Inventory():
             self.CraftThing.blit(self.Tourch,(0,0))
         elif Map.recipieId == 4:
             self.CraftThing.blit(self.Clock,(0,0))
+        elif Map.recipieId == 5:
+            self.CraftThing.blit(self.Bcuket,(0,0))
         for i in range(5):
             currentImage = None
             slot = getattr(self, f"CraftSlot{i+1}")
@@ -335,6 +352,8 @@ class Inventory():
                 currentImage = self.Tourch
             if i == 3:
                 currentImage = self.Clock
+            if i == 4 : 
+                currentImage = self.Bcuket
             x = self.CraftX + 1
             y = self.CraftY + i * (slot.get_height() + 10)
             self.CraftSlotPos = getattr(self, "CraftSlotPos", {})
@@ -346,13 +365,16 @@ class Inventory():
         if Map.recipieId in (1,2,3):
              screen.blit(self.DisplaySlotWood, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
              screen.blit(self.DisplaySlotStone, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.1 ))
+        elif Map.recipieId == 5:
+            screen.blit(self.DisplaySlotIron, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
+            screen.blit(self.DisplaySlotStone, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.1 ))
         else:
             screen.blit(self.DisplaySlotIron, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
      def Craft(self):
         recipe = Map.CurrentRecipie
         wood_required = recipe.get("Wood", 0)
         Stone_required = recipe.get("Stone", 0)
-        if Map.Inventory.get('Wood', 0) >= wood_required and Map.Inventory.get('Stone', 0) >= Stone_required:
+        if Map.Inventory.get('Wood', 0) >= wood_required and Map.Inventory.get('Stone', 0) >= Stone_required and not inventoryFull:
             if Map.recipieId == 1 and not Map.HasItem("Pickaxe") :
                 Map.AddItem("Pickaxe")
                 Map.RemoveItem("Wood",25)
@@ -368,6 +390,10 @@ class Inventory():
             if Map.recipieId == 4 and not Map.HasItem("Clock") :
                 Map.AddItem("Clock")
                 Map.RemoveItem("IronIngot",20)
+            if Map.recipieId == 5 and not Map.HasItem("Bucket") :
+                Map.AddItem("Bucket")
+                Map.RemoveItem("IronIngot",30)
+                Map.RemoveItem("Stone",10)
      def DisplayFurncae(self):
          self.FurnaceFuel.fill((0,0,0,0))
          self.FurnaceMaterial.fill((0,0,0,0))
@@ -448,7 +474,6 @@ class World():
         Hours = int(Hour)
         Minutes = int((Hour % 1) * 60)
         self.TimeText = f"{Hours:02d}:{Minutes:02d}"
-        print(self.TimeText)
 class Mains():
     def __init__(self):
         self.Green = pygame.image.load("TileSet/GreenPlayer.png").convert_alpha()
@@ -526,7 +551,7 @@ def Restart():
     Wilderness = 0
      
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking 
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking ,inventoryFull,FilledBucket
     while Game:
         if Playing :
             if Red:
@@ -625,6 +650,8 @@ async def main():
                                     Map.recipieId = 3
                                 elif i == 3 :
                                     Map.recipieId = 4
+                                elif i == 4:
+                                    Map.recipieId = 5
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if Cooking:
                         if inventory.FurnaceProductRect.collidepoint(event.pos):
@@ -654,6 +681,19 @@ async def main():
                                     Map.ExchangeToChest("Wood", Map.Inventory.get("Wood", 0))
                                 if material == "Stone":
                                     Map.ExchangeToChest("Stone", Map.Inventory.get("Stone", 0))
+                                if material == "Pickaxe":
+                                    Map.ExchangeToChest("Pickaxe", Map.Inventory.get("Pickaxe", 0))
+                                if material == "Axe":
+                                    Map.ExchangeToChest("Axe", Map.Inventory.get("Axe", 0))
+                                if material == "Tourch":
+                                    Map.ExchangeToChest("Tourch", Map.Inventory.get("Tourch", 0))
+                                if material == "Iron":
+                                    Map.ExchangeToChest("Iron", Map.Inventory.get("Iron", 0))
+                                if material == "Clock":
+                                    Map.ExchangeToChest("Clock", Map.Inventory.get("Clock", 0))
+                                if material == "IronIngot":
+                                    Map.ExchangeToChest("IronIngot", Map.Inventory.get("IronIngot", 0))
+                                                                                    
                     if Map.ViewingChest:
                         for i in range(25):
                             pos = Map.ChestSlotPos[i]
@@ -666,6 +706,18 @@ async def main():
                                     Map.ExchangeToInventory("Wood", Map.ChestInventoryItems.get("Wood", 0))
                                 if material == "Stone":
                                     Map.ExchangeToInventory("Stone", Map.ChestInventoryItems.get("Stone", 0))
+                                if material == "Pickaxe":
+                                    Map.ExchangeToInventory("Pickaxe", Map.ChestInventoryItems.get("Pickaxe", 0))
+                                if material == "Axe":
+                                    Map.ExchangeToInventory("Axe", Map.ChestInventoryItems.get("Axe", 0))
+                                if material == "Tourch":
+                                    Map.ExchangeToInventory("Tourch", Map.ChestInventoryItems.get("Tourch", 0))
+                                if material == "Iron":
+                                    Map.ExchangeToInventory("Iron", Map.ChestInventoryItems.get("Iron", 0))
+                                if material == "Clock":
+                                    Map.ExchangeToInventory("Clock", Map.ChestInventoryItems.get("Clock", 0))
+                                if material == "IronIngot":
+                                    Map.ExchangeToInventory("IronIngot", Map.ChestInventoryItems.get("IronIngot", 0))
                                                     
                     if event.button == 1 and Building:
                         Map.PlaceBuild(Camera)
@@ -721,6 +773,12 @@ async def main():
                     if event.key == pygame.K_e and Booking:
                         Booking = False
                 if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_q and not Paused:
+                      if Map.CheckTile(player) == "Water":
+                        FilledBucket = True
+                      elif FilledBucket == True:
+                          Map.SpillWater(player)
+                          FilledBucket = False
                     if event.key == pygame.K_e and Map.CloseTOCrafting and not Paused:
                         Crafting = not Crafting
                     if event.key == pygame.K_e and Map.CloseTOFurnace and not Paused:
@@ -767,6 +825,8 @@ async def main():
                             Map.CurrentBuild = 43
                         if event.key == pygame.K_4 and Building:
                             Map.CurrentBuild = 44
+                        if event.key == pygame.K_5 and Building:
+                            Map.CurrentBuild = 50
                     if event.key == pygame.K_0 and Building:
                         Map.CurrentBuild = -2
                 if event.type == pygame.KEYDOWN:
@@ -775,7 +835,7 @@ async def main():
                             Map.ViewingChest = not Map.ViewingChest
                         else:
                             Map.ViewingChest = False
-                    if event.key == pygame.K_e and not Paused:
+                    if event.key == pygame.K_e and not Paused and not inventoryFull:
                         if Map.HasItem("Axe"):
                             Map.CutDown()
                         if Map.HasItem("Pickaxe"):
