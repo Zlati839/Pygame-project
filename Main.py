@@ -1,6 +1,6 @@
 #Main issues 
-#Add beds
 #Add health and stanima
+#Update guide
 import pygame
 from sys import exit
 import math
@@ -66,6 +66,7 @@ class Player():
         self.image.fill(self.CurrentColor)
         self.rect = self.image.get_rect(topleft = (self.SpawnX,self.SpawnY))
         self.pos = pygame.math.Vector2(ScreenWidth / 2, ScreenHeight / 2)
+        self.Tired = False
     def UserInput(self):
         self.velocity_x = 0
         self.velocity_y = 0
@@ -76,15 +77,23 @@ class Player():
             self.sprint = 10
             self.speed = 7
         key = pygame.key.get_pressed()
-        if key[pygame.K_LSHIFT]:
-            self.speed = self.sprint 
-        if key[pygame.K_w]:
+        if key[pygame.K_LSHIFT] and not self.Tired:
+            self.speed = self.sprint
+        if key[pygame.K_w]:            
             self.velocity_y = -self.speed
+            if stanima_bar.Stanima > 1 and self.speed == self.sprint: 
+             stanima_bar.Stanima -= 0.5
         if key[pygame.K_s]:
+            if stanima_bar.Stanima > 1 and self.speed == self.sprint: 
+                         stanima_bar.Stanima -= 0.5
             self.velocity_y = self.speed
         if key[pygame.K_d]:
+            if stanima_bar.Stanima > 1 and self.speed == self.sprint: 
+                         stanima_bar.Stanima -= 0.5
             self.velocity_x = self.speed
         if key[pygame.K_a]:
+            if stanima_bar.Stanima > 1 and self.speed == self.sprint : 
+                         stanima_bar.Stanima -= 0.5
             self.velocity_x = -self.speed
         if self.velocity_x != 0 and self.velocity_y != 0:
             self.velocity_x *= math.sqrt(2)/2
@@ -98,6 +107,8 @@ class Player():
         self.pos.x = max(0, min(self.pos.x, Map.Map_Width - self.width))
         self.pos.y = max(0, min(self.pos.y, Map.Map_Height - self.height))    
         if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron","Bed"):
+            if Map.CheckTile(player) == "Camp":
+                health_bar.TakeDamage(10)
             self.pos = old_pos
             self.rect.topleft = self.pos
     def PlayerRespawn(self):
@@ -105,6 +116,12 @@ class Player():
         self.pos.y = self.SpawnY
         Map.Inventory.clear()
     def UpdatePlayer(self):
+        if self.speed != self.sprint and stanima_bar.Stanima < stanima_bar.Max:
+            stanima_bar.Stanima += 0.2
+        if stanima_bar.Stanima <= 1:
+            self.Tired = True
+        if stanima_bar.Stanima >= stanima_bar.Max:
+            self.Tired = False
         self.image.fill(self.CurrentColor)
         self.UserInput()
         self.UpdatePos()
@@ -544,6 +561,62 @@ class Slider():
         return (buttonVal/valueRange)*(self.max-self.min)+self.min
 slider = [Slider((ScreenWidth/4.6,ScreenHeight/5) , (400,30),0 , 0 ,255)]
 
+class Health():
+    def __init__(self, x, y, w, h, maxHp):
+        self.x = x
+        self.y = y
+        self.w = w
+        self.h = h
+        self.hp = maxHp
+        self.Max = maxHp
+        self.Flicker = False
+        self.FlickerTimer = 0
+        self.FlickerTiem = 100  
+        self.Visible = True
+        self.Iframed = False
+    def Draw(self,display):
+        if self.hp > 1 :
+            Ratio = self.Max / self.hp
+        else :
+            Ratio = 1
+        pygame.draw.rect(display,"black",(self.x , self.y , self.h ,self.w))
+        pygame.draw.rect(display,"Red",(self.x , self.y , self.h/Ratio ,self.w))
+    def Iframes(self, player):
+     if self.Flicker:
+        CurrentTime = pygame.time.get_ticks()
+        if CurrentTime - self.FlickerTimer >= self.FlickerTiem:
+            self.Visible = not self.Visible
+            self.FlickerTimer = CurrentTime
+        if CurrentTime - self.FlickerStart >= 2000:
+            self.Iframed = False
+            self.Flicker = False
+            self.Visible = True
+     else:
+        self.Visible = True
+    def TakeDamage(self, Damage):
+     if not self.Iframed:
+        self.hp -= Damage
+        health_bar.Iframes(player)
+        self.Iframed = True
+        self.Flicker = True
+        self.FlickerStart = pygame.time.get_ticks()
+        self.FlickerTimer = pygame.time.get_ticks()
+
+class Stanima():
+    def __init__(self, x, y, w, h, maxStanima):
+        self.x = x
+        self.y = y
+        self.w = w
+        self.h = h
+        self.Stanima = maxStanima
+        self.Max = maxStanima
+    def Draw(self,display):
+        Ratio = self.Max / self.Stanima
+        pygame.draw.rect(display,"black",(self.x , self.y , self.h ,self.w))
+        pygame.draw.rect(display,"Yellow",(self.x , self.y , self.h/Ratio ,self.w))
+
+        
+
 def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y))
@@ -576,9 +649,10 @@ def SleepTimer():
         Sleep = False
         Anim = 0
 
-     
+health_bar = Health( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 15 , ScreenHeight / 30, ScreenWidth / 5, 100)     
+stanima_bar = Stanima( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 11 , ScreenHeight / 65, ScreenWidth / 5, 100)   
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking ,inventoryFull,FilledBucket,Sleep,Anim,idk 
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking ,inventoryFull,FilledBucket,Sleep,Anim,idk ,health_bar
     while Game:
         if Playing :
             if Red:
@@ -606,7 +680,8 @@ async def main():
                 Map.GrowNow()
                 Started = False
             Map.LoadLayer2(Camera , screen)
-            screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
+            if health_bar.Visible :
+                screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
             Map.LoadLayer3(Camera, screen)
             Camera.camera_draw(Map)
             if Building:
@@ -623,9 +698,6 @@ async def main():
             inventory.DebugBuildPositions()
             screen.blit(inventory.BackPack , inventory.rectBackPack)
             screen.blit(inventory.Builder , inventory.rectBuilding)
-            #draw_text(f"{Map.positionx}", big_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
-            #draw_text(f"{Map.positiony}", big_font, (255,255,255), ScreenWidth / 2.3, 100, screen)
-            draw_text(f"FPS: {clock.get_fps():.0f}", big_font, (255, 255, 255), 10, ScreenHeight - 40, screen)
             Map.Recipie()
             if not Paused:
                 Map.Grow()
@@ -648,6 +720,10 @@ async def main():
             if Map.HasItem("Clock"):
                 draw_text(f"{Wilderness.TimeText}", tutorial_font, (255, 255, 255),Wilderness.x + Wilderness.GuideBook.get_width()/2 , Wilderness.y + Wilderness.GuideBook.get_height()* 1.2 , screen)
             Map.Cook()
+            if not Paused:
+                health_bar.Iframes(player)
+            health_bar.Draw(screen)
+            stanima_bar.Draw(screen)
             if Paused:
                 screen.blit(Menus.Pausebg,(0,0))
                 draw_text("Paused", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
@@ -949,6 +1025,7 @@ async def main():
                         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         Playing = True
                         Restart()
+                        health_bar.hp = health_bar.Max
                     if event.button == 1 and Menus.SettingsRect.collidepoint(event.pos):
                         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         Settings = True

@@ -155,6 +155,9 @@ class Generate():
         self.MiniIron = pygame.image.load("TileSet/MiniMap/MiniIron.png").convert_alpha()
         self.MiniTable = pygame.image.load("TileSet/MiniMap/CraftMini.png").convert_alpha()
         self.MiniFurnace = pygame.image.load("TileSet/MiniMap/76767.png").convert_alpha()
+        self.MiniBedDown = pygame.image.load("TileSet/MiniMap/MiniBedDown.png")
+        self.MiniBedUp =pygame.image.load("TileSet/MiniMap/MiniBedUp.png")
+
         self.BedDownLight = pygame.image.load("TileSet/BedDownSelected.png").convert_alpha()
         self.BedUpLight = pygame.image.load("TileSet/BedUpSelected.png").convert_alpha()
         
@@ -880,9 +883,9 @@ class Generate():
                       if not self.HasItem("Stone", 50):
                           return
          #if self.CurrentBuild == 50:
-             # if not self.HasItem("Wood" , 30):
+            # if not self.HasItem("Wood" , 30):
                  #return  
-              #if not self.HasItem("Stone" , 10):
+             #if not self.HasItem("Stone" , 10):
                  #return
          mouseX, mouseY = pygame.mouse.get_pos()
          tileX = int((mouseX + camera.offset.x) // 64)
@@ -1159,6 +1162,10 @@ class Generate():
                          CurrentImage = self.MiniIron
                      if q == 45 or q == 46:
                           CurrentImage = self.MiniFurnace
+                     if q == 50 or q == 52 :
+                          CurrentImage = self.MiniBedDown
+                     if q == 51 or q == 53 :
+                          CurrentImage = self.MiniBedUp
                      self.MiniMap.blit(CurrentImage, (x * MiniTileSize[0], y * MiniTileSize[1]))
                      CurrentTile[0] += 64 
                  CurrentTile[1] += 64
