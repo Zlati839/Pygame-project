@@ -1,6 +1,7 @@
 # Pygame project or smh like that
 A pygame topdown there is little terrain generation like water , trees and Gravel areas , pick up droped sticks and stones ,Craft Tools and helpful items.  And you can Build with the materials 
-<img width="1917" height="1078" alt="image" src="https://github.com/user-attachments/assets/25ff1c23-6e16-4aaf-85a4-06c205719cd0" />
+<img width="1917" height="1078" alt="image" src="https://github.com/user-attachments/assets/3211c307-b803-4be6-9872-ef35e2273af0" />
+
 
 
 ## Gameplay 
