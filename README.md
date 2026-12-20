@@ -4,24 +4,25 @@ A pygame topdown there is little terrain generation like water , trees and Grave
 
 
 ## Gameplay 
+Take pickups to craft pickaxes and axes to Cut down and Mine 
 You can destroy the ecosystem by cutting down wood and minnig stone but you can be kind and replant those trees ! 
 You get wood and seeds by chopping them down and Stone from minning stone and can get slowed down in water also all trees grow naturally but you can speed that up
 And use the materials for building and Crafting useful stuff 
-You can also pick up stuff without breaking stones and trees
 ## Map generation
 
 Its all random.......
 
 ## How to run
-So start the game . Run around and chop trees and Mine Stone  . And build
+So start the game . Run around and chop trees and Mine Stone  . And build and craft
 Yea thats all
 
 ## Controls 
 0 - Make all trees grow 
 r - Plant tree if you have seeds 
 e - Cut down trees nearby 
-1,2,3,4 - change builds 
+1,2,3,4,5 - change builds 
 b go in build mode 
+v to open the inventory
 w,a,s,d - walk 
 shift - sprint 
 
