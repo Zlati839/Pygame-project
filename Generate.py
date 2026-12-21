@@ -449,7 +449,42 @@ class Generate():
                       CurrentTile[0] += 64 
                  CurrentTile[1] += 64
                  CurrentTile[0] = 0
-
+     def CheckCowTile(self, Cow):
+              StartX = int(Cow.pos.x // 64)
+              Xother = int((Cow.pos.x + Cow.width - 1) // 64)
+              StartY = int(Cow.pos.y // 64)
+              Yother = int((Cow.pos.y + Cow.height - 1) // 64)
+              PlayerRect = pygame.Rect(Cow.pos.x, Cow.pos.y, Cow.width, Cow.height)
+              for y in range(StartY, Yother + 1):
+                  for x in range(StartX, Xother + 1):
+                     self.positionx = x
+                     self.positiony = y
+                     wall_id = self.TileListLayer2[y][x]
+                     if wall_id in self.WallHitboxes:
+                         box = self.WallHitboxes[wall_id].move(x * 64, y * 64)
+                         if PlayerRect.colliderect(box):
+                             return "Wall"
+                     if self.TileList[y][x] == 10 or self.TileList[y][x] == 11 or  self.TileList[y][x] == 12 or self.TileList[y][x] == 13:
+                         return "Tree"
+                     if self.TileList[y][x] == -1:
+                         return "Water"
+                     if self.TileListLayer2[y][x] == 101 or self.TileListLayer2[y][x] == 102 :
+                         return "Stone"
+                     if self.TileListLayer2[y][x] == 40 or self.TileListLayer2[y][x] == 41 :
+                         return "Chest"
+                     if self.TileListLayer2[y][x] == 42 :
+                         return "Camp"
+                     if self.TileListLayer2[y][x] == 43 or self.TileListLayer2[y][x] == 44 :
+                         return "Table"
+                     if self.TileListLayer2[y][x] == 103 or self.TileListLayer2[y][x] == 104 :
+                         return "Iron"
+                     if self.TileListLayer3[y][x] == 30 or self.TileListLayer3[y][x] == 34:
+                         self.Inside = True
+                     if self.TileListLayer2[y][x] == 50 or self.TileListLayer2[y][x] == 51 or  self.TileListLayer2[y][x] == 52 or self.TileListLayer2[y][x] == 53:
+                          return "Bed"
+                     else:
+                         self.Inside = False
+              return False
      def CheckTile(self, player):
          StartX = int(player.pos.x // 64)
          Xother = int((player.pos.x + player.width - 1) // 64)
@@ -882,11 +917,11 @@ class Generate():
                           return
                       if not self.HasItem("Stone", 50):
                           return
-         #if self.CurrentBuild == 50:
-            # if not self.HasItem("Wood" , 30):
-                 #return  
-             #if not self.HasItem("Stone" , 10):
-                 #return
+         if self.CurrentBuild == 50:
+             if not self.HasItem("Wood" , 30):
+                 return  
+             if not self.HasItem("Stone" , 10):
+                 return
          mouseX, mouseY = pygame.mouse.get_pos()
          tileX = int((mouseX + camera.offset.x) // 64)
          tileY = int((mouseY + camera.offset.y) // 64)

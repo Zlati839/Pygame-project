@@ -1,12 +1,20 @@
 #Main issues 
-#Add health and stanima
-#Update guide
+
+#Make cows colide and then chose a different spot 
+#add multiple cows 
+#make cows unable to walk on water
+
+#Make sprites look better
+#enemies 
+#planting and growing crops
+#Hunger
 import pygame
 from sys import exit
 import math
 from Generate import Generate
 import Camera as Cameraa
 import asyncio
+from Animals import Cow
 pygame.init()
 pygame.display.set_caption("Photo puzzel")
 screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
@@ -439,6 +447,7 @@ class Inventory():
 
 player = Player(ScreenWidth/2,ScreenHeight/2)
 Map = Generate(screen)
+cow = Cow(ScreenWidth , ScreenHeight)
 Camera = Cameraa.Camera(player)
 inventory = Inventory()
 text_font = pygame.font.SysFont("None" , 30)
@@ -454,6 +463,7 @@ class World():
         self.BackgroundSettings = pygame.image.load("TileSet/SettingsBg.png").convert_alpha()
         self.Page1 = pygame.image.load("TileSet/BookPage1.png").convert_alpha()
         self.Page2 = pygame.image.load("TileSet/BookPage2.png").convert_alpha()
+        self.Page3 = pygame.image.load("TileSet/BookPage3.png").convert_alpha()
         self.GuideBook = pygame.image.load("TileSet/GuideBook.png").convert_alpha()
         self.x = Map.x + Map.MiniMap.get_width() - self.GuideBook.get_width()
         self.y = Map.y + Map.MiniMap.get_height()
@@ -468,6 +478,8 @@ class World():
             screen.blit(self.Page1, (x , y))
         if self.CurrentPage == 2 :
             screen.blit(self.Page2, (x , y))
+        if self.CurrentPage == 3 :
+            screen.blit(self.Page3, (x , y))
     def SetHour(self, hour):
         self.TimeOffset = (hour - 7) * 60 - pygame.time.get_ticks() // 1000
         self.LastTriggered = 0
@@ -628,7 +640,6 @@ def Restart():
     Map.Regenerate()
     Map.GenerateStone()
     Map.GrowNow()
-    Wilderness = 0
 Goal = 0
 idk = False
 def SleepTimer():
@@ -680,6 +691,9 @@ async def main():
                 Map.GrowNow()
                 Started = False
             Map.LoadLayer2(Camera , screen)
+            if not Paused:
+                cow.CowUpdate(Map)
+            cow.DrawCow(screen ,Camera)
             if health_bar.Visible :
                 screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
             Map.LoadLayer3(Camera, screen)
@@ -897,7 +911,7 @@ async def main():
                     if event.key == pygame.K_e and Map.CloseTOFurnace and not Paused:
                         Cooking = not Cooking
                     if event.key == pygame.K_RIGHT:
-                        if Wilderness.CurrentPage != 2:
+                        if Wilderness.CurrentPage != 3:
                             Wilderness.CurrentPage += 1 
                     if event.key == pygame.K_LEFT:
                         if Wilderness.CurrentPage != 1:
