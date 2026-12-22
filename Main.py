@@ -159,6 +159,7 @@ class Inventory():
         self.IronBar = pygame.image.load("TileSet/IronBar.png").convert_alpha()
         self.Clock = pygame.image.load("TileSet/Clock.png").convert_alpha()
         self.RawMeat = pygame.image.load("TileSet/RawMeat.png").convert_alpha()
+        self.CookedMeat = pygame.image.load("TileSet/CookedMeat.png").convert_alpha()
         # Rects and Placement cords
         self.rectBackPack = self.BackPack.get_rect(topleft = (0,20))
         self.rectBuilding = self.Builder.get_rect(topleft=(self.rectBackPack.x + self.Builder.get_width(),self.rectBackPack.y))
@@ -309,6 +310,10 @@ class Inventory():
                     draw_text(f"{Map.Inventory.get('Meat', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.blit(self.RawMeat, (10, 10))
+                elif items[i][0] == "CookedMeat":
+                    draw_text(f"{Map.Inventory.get('CookedMeat', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.CookedMeat, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -435,14 +440,20 @@ class Inventory():
             if material == "Iron":
                  draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceMaterial)
                  self.FurnaceMaterial.blit(self.Iron, (10, 10))
+            if material == "Meat":
+                 draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceMaterial)
+                 self.FurnaceMaterial.blit(self.RawMeat, (10, 10))
          for material, amount in Map.FurnaceFuel.items():
-                     if material == "Wood":
-                          draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceFuel)
-                          self.FurnaceFuel.blit(self.Wood, (10, 10))
+            if material == "Wood":
+                draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceFuel)
+                self.FurnaceFuel.blit(self.Wood, (10, 10))
          for material, amount in Map.FurnaceProduct.items():
-                              if material == "IronIngot":
-                                   draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceProduct)
-                                   self.FurnaceProduct.blit(self.IronBar, (10, 10))
+            if material == "IronIngot":
+                draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceProduct)
+                self.FurnaceProduct.blit(self.IronBar, (10, 10))
+            if material == "CookedMeat":
+                draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceProduct)
+                self.FurnaceProduct.blit(self.CookedMeat, (10, 10))
          screen.blit(self.FurnaceBase , (self.FurnaceX , self.FurnaceY))
          screen.blit(self.FurnaceMaterial, self.FurnaceMaterialRect)
          screen.blit(self.FurnaceFuel, self.FurnaceFuelRect)
@@ -800,118 +811,134 @@ async def main():
                                 elif i == 4:
                                     Map.recipieId = 5
                 if event.type == pygame.MOUSEBUTTONDOWN:
-                    if Cooking:
-                        if inventory.FurnaceProductRect.collidepoint(event.pos):
-                            Map.ExchangeToInventoryProduct("IronIngot" , Map.FurnaceProduct.get('IronIngot', 0))
-                        if inventory.FurnaceFuelRect.collidepoint(event.pos):
-                            Map.ExchangeToInventoryFuel("Wood" , Map.FurnaceFuel.get('Wood', 0))
-                        if inventory.FurnaceMaterialRect.collidepoint(event.pos):
-                            Map.ExchangeToInventoryMat("Iron" , Map.FurnaceMaterial.get('Iron', 0))                      
-                        for i in range(7):
-                            pos = getattr(inventory, f"InventorySlotPos{i+1}")
-                            size = getattr(inventory, f"InventorySlot{i+1}").get_size()
-                            if pygame.Rect(pos, size).collidepoint(event.pos):
-                                material = inventory.SlotMaterial.get(i)      
-                                if material == "Iron":
-                                    Map.ExchangeToFurnaceMat("Iron", Map.Inventory.get("Iron", 0))
-                                if material == "Wood":
-                                    Map.ExchangeToFurnaceFuel("Wood", Map.Inventory.get("Wood", 0))
-                    if Map.ViewingChest:
-                        for i in range(7):
-                            pos = getattr(inventory, f"InventorySlotPos{i+1}")
-                            size = getattr(inventory, f"InventorySlot{i+1}").get_size()
-                            if pygame.Rect(pos, size).collidepoint(event.pos):
-                                material = inventory.SlotMaterial.get(i)      
-                                if material == "seed":
-                                    Map.ExchangeToChest("seed", Map.Inventory.get("seed", 0))
-                                if material == "Wood":
-                                    Map.ExchangeToChest("Wood", Map.Inventory.get("Wood", 0))
-                                if material == "Stone":
-                                    Map.ExchangeToChest("Stone", Map.Inventory.get("Stone", 0))
-                                if material == "Pickaxe":
-                                    Map.ExchangeToChest("Pickaxe", Map.Inventory.get("Pickaxe", 0))
-                                if material == "Axe":
-                                    Map.ExchangeToChest("Axe", Map.Inventory.get("Axe", 0))
-                                if material == "Tourch":
-                                    Map.ExchangeToChest("Tourch", Map.Inventory.get("Tourch", 0))
-                                if material == "Iron":
-                                    Map.ExchangeToChest("Iron", Map.Inventory.get("Iron", 0))
-                                if material == "Clock":
-                                    Map.ExchangeToChest("Clock", Map.Inventory.get("Clock", 0))
-                                if material == "IronIngot":
-                                    Map.ExchangeToChest("IronIngot", Map.Inventory.get("IronIngot", 0))
-                                                                                    
-                    if Map.ViewingChest:
-                        for i in range(25):
-                            pos = Map.ChestSlotPos[i]
-                            size = Map.ChestSlots[i].get_size()
-                            if pygame.Rect(pos, size).collidepoint(event.pos):
-                                material = Map.MaterialChestList.get(i)      
-                                if material == "seed":
-                                    Map.ExchangeToInventory("seed", Map.ChestInventoryItems.get("seed", 0))
-                                if material == "Wood":
-                                    Map.ExchangeToInventory("Wood", Map.ChestInventoryItems.get("Wood", 0))
-                                if material == "Stone":
-                                    Map.ExchangeToInventory("Stone", Map.ChestInventoryItems.get("Stone", 0))
-                                if material == "Pickaxe":
-                                    Map.ExchangeToInventory("Pickaxe", Map.ChestInventoryItems.get("Pickaxe", 0))
-                                if material == "Axe":
-                                    Map.ExchangeToInventory("Axe", Map.ChestInventoryItems.get("Axe", 0))
-                                if material == "Tourch":
-                                    Map.ExchangeToInventory("Tourch", Map.ChestInventoryItems.get("Tourch", 0))
-                                if material == "Iron":
-                                    Map.ExchangeToInventory("Iron", Map.ChestInventoryItems.get("Iron", 0))
-                                if material == "Clock":
-                                    Map.ExchangeToInventory("Clock", Map.ChestInventoryItems.get("Clock", 0))
-                                if material == "IronIngot":
-                                    Map.ExchangeToInventory("IronIngot", Map.ChestInventoryItems.get("IronIngot", 0))
-                                                    
-                    if event.button == 1 and Building:
-                        Map.PlaceBuild(Camera)
-                    if event.button == 1 and Menus.PlayPauseRects.collidepoint(event.pos) and Paused:
-                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                        Paused = False
-                    if event.button == 1 and Menus.QuitPausedRects.collidepoint(event.pos) and Paused:
-                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                        Game = False
-                    if event.button == 1 and Menus.MenuPauseRects.collidepoint(event.pos) and Paused:
-                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                        Playing = False
-                        Paused = False
-                    if event.button == 1 and inventory.rectBackPack.collidepoint(event.pos) and not Paused:
-                        DraggingForward = not DraggingForward 
-                        Inventoring = True
-                        Building = False
-                    elif event.button == 1 and inventory.rectBuilding.collidepoint(event.pos) and not Paused:
-                        DraggingForward = False
-                        Inventoring = False
-                        Building = not Building
-                    elif event.button == 1 and Wilderness.rectBook.collidepoint(event.pos) and not Paused:
-                        Inventoring = False
-                        Building = False
-                        Booking = True
+                    #============
                     if event.button == 1:
-                        if pygame.Rect(inventory.BuildSlotPos1,inventory.BuildSlot1.get_size()).collidepoint(event.pos) and not Paused:
-                            Map.CurrentBuild = 14
-                            WoodMode = True
-                            StoneMode = False 
-                            Utility = False
-                        elif pygame.Rect(inventory.BuildSlotPos2,inventory.BuildSlot2.get_size()).collidepoint(event.pos) and not Paused:
-                            Map.CurrentBuild = 31
-                            StoneMode = True
-                            WoodMode = False
-                            Utility = False
-                        elif pygame.Rect(inventory.BuildSlotPos3,inventory.BuildSlot3.get_size()).collidepoint(event.pos) and not Paused:
-                            Map.CurrentBuild = 40
-                            StoneMode = False
-                            WoodMode = False
-                            Utility = True
-                        elif pygame.Rect(inventory.BuildSlotPos7,inventory.BuildSlot7.get_size()).collidepoint(event.pos) and not Paused:
-                            Map.CurrentBuild = -2
-                            StoneMode = False
-                            WoodMode = False
-                            Utility = False
-                    
+                        if Cooking:
+                            if inventory.FurnaceProductRect.collidepoint(event.pos):
+                                for name, amount in list(Map.FurnaceProduct.items()):
+                                    if amount > 0:
+                                        Map.ExchangeToInventoryProduct(name, amount)
+                            if inventory.FurnaceFuelRect.collidepoint(event.pos):
+                                Map.ExchangeToInventoryFuel("Wood", Map.FurnaceFuel.get("Wood", 0))
+                            if inventory.FurnaceMaterialRect.collidepoint(event.pos):
+                                for name, amount in list(Map.FurnaceMaterial.items()):
+                                    if amount > 0:
+                                        Map.ExchangeToInventoryMat(name, amount)                     
+                            for i in range(7):
+                                pos = getattr(inventory, f"InventorySlotPos{i+1}")
+                                size = getattr(inventory, f"InventorySlot{i+1}").get_size()
+                                if pygame.Rect(pos, size).collidepoint(event.pos):
+                                    material = inventory.SlotMaterial.get(i)      
+                                    if material == "Iron":
+                                        Map.ExchangeToFurnaceMat("Iron", Map.Inventory.get("Iron", 0))
+                                    if material == "Meat":
+                                        Map.ExchangeToFurnaceMat("Meat", Map.Inventory.get("Meat", 0))
+                                    if material == "Wood":
+                                        Map.ExchangeToFurnaceFuel("Wood", Map.Inventory.get("Wood", 0))     
+                        if Map.ViewingChest:
+                            for i in range(7):
+                                pos = getattr(inventory, f"InventorySlotPos{i+1}")
+                                size = getattr(inventory, f"InventorySlot{i+1}").get_size()
+                                if pygame.Rect(pos, size).collidepoint(event.pos):
+                                    material = inventory.SlotMaterial.get(i)      
+                                    if material == "seed":
+                                        Map.ExchangeToChest("seed", Map.Inventory.get("seed", 0))
+                                    if material == "Wood":
+                                        Map.ExchangeToChest("Wood", Map.Inventory.get("Wood", 0))
+                                    if material == "Stone":
+                                        Map.ExchangeToChest("Stone", Map.Inventory.get("Stone", 0))
+                                    if material == "Pickaxe":
+                                        Map.ExchangeToChest("Pickaxe", Map.Inventory.get("Pickaxe", 0))
+                                    if material == "Axe":
+                                        Map.ExchangeToChest("Axe", Map.Inventory.get("Axe", 0))
+                                    if material == "Tourch":
+                                        Map.ExchangeToChest("Tourch", Map.Inventory.get("Tourch", 0))
+                                    if material == "Iron":
+                                        Map.ExchangeToChest("Iron", Map.Inventory.get("Iron", 0))
+                                    if material == "Clock":
+                                        Map.ExchangeToChest("Clock", Map.Inventory.get("Clock", 0))
+                                    if material == "IronIngot":
+                                        Map.ExchangeToChest("IronIngot", Map.Inventory.get("IronIngot", 0))
+                                                                                    
+                        if Map.ViewingChest:
+                            for i in range(25):
+                                pos = Map.ChestSlotPos[i]
+                                size = Map.ChestSlots[i].get_size()
+                                if pygame.Rect(pos, size).collidepoint(event.pos):
+                                    material = Map.MaterialChestList.get(i)      
+                                    if material == "seed":
+                                        Map.ExchangeToInventory("seed", Map.ChestInventoryItems.get("seed", 0))
+                                    if material == "Wood":
+                                        Map.ExchangeToInventory("Wood", Map.ChestInventoryItems.get("Wood", 0))
+                                    if material == "Stone":
+                                        Map.ExchangeToInventory("Stone", Map.ChestInventoryItems.get("Stone", 0))
+                                    if material == "Pickaxe":
+                                        Map.ExchangeToInventory("Pickaxe", Map.ChestInventoryItems.get("Pickaxe", 0))
+                                    if material == "Axe":
+                                        Map.ExchangeToInventory("Axe", Map.ChestInventoryItems.get("Axe", 0))
+                                    if material == "Tourch":
+                                        Map.ExchangeToInventory("Tourch", Map.ChestInventoryItems.get("Tourch", 0))
+                                    if material == "Iron":
+                                        Map.ExchangeToInventory("Iron", Map.ChestInventoryItems.get("Iron", 0))
+                                    if material == "Clock":
+                                        Map.ExchangeToInventory("Clock", Map.ChestInventoryItems.get("Clock", 0))
+                                    if material == "IronIngot":
+                                        Map.ExchangeToInventory("IronIngot", Map.ChestInventoryItems.get("IronIngot", 0))
+                                                    
+                        if event.button == 1 and Building:
+                            Map.PlaceBuild(Camera)
+                        if event.button == 1 and Menus.PlayPauseRects.collidepoint(event.pos) and Paused:
+                            pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+                            Paused = False
+                        if event.button == 1 and Menus.QuitPausedRects.collidepoint(event.pos) and Paused:
+                            pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+                            Game = False
+                        if event.button == 1 and Menus.MenuPauseRects.collidepoint(event.pos) and Paused:
+                            pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+                            Playing = False
+                            Paused = False
+                        if event.button == 1 and inventory.rectBackPack.collidepoint(event.pos) and not Paused:
+                            DraggingForward = not DraggingForward 
+                            Inventoring = True
+                            Building = False
+                        elif event.button == 1 and inventory.rectBuilding.collidepoint(event.pos) and not Paused:
+                            DraggingForward = False
+                            Inventoring = False
+                            Building = not Building
+                        elif event.button == 1 and Wilderness.rectBook.collidepoint(event.pos) and not Paused:
+                            Inventoring = False
+                            Building = False
+                            Booking = True
+                        if event.button == 1:
+                            if pygame.Rect(inventory.BuildSlotPos1,inventory.BuildSlot1.get_size()).collidepoint(event.pos) and not Paused:
+                                Map.CurrentBuild = 14
+                                WoodMode = True
+                                StoneMode = False 
+                                Utility = False
+                            elif pygame.Rect(inventory.BuildSlotPos2,inventory.BuildSlot2.get_size()).collidepoint(event.pos) and not Paused:
+                                Map.CurrentBuild = 31
+                                StoneMode = True
+                                WoodMode = False
+                                Utility = False
+                            elif pygame.Rect(inventory.BuildSlotPos3,inventory.BuildSlot3.get_size()).collidepoint(event.pos) and not Paused:
+                                Map.CurrentBuild = 40
+                                StoneMode = False
+                                WoodMode = False
+                                Utility = True
+                            elif pygame.Rect(inventory.BuildSlotPos7,inventory.BuildSlot7.get_size()).collidepoint(event.pos) and not Paused:
+                                Map.CurrentBuild = -2
+                                StoneMode = False
+                                WoodMode = False
+                                Utility = False
+                    elif event.button == 3:
+                        for i in range(7):
+                            pos = getattr(inventory, f"InventorySlotPos{i+1}")
+                            size = getattr(inventory, f"InventorySlot{i+1}").get_size()
+                            if pygame.Rect(pos, size).collidepoint(event.pos):
+                                material = inventory.SlotMaterial.get(i)      
+                                if material == "CookedMeat":
+                                    Map.RemoveItem("CookedMeat" , 1)
+                #======================================    
                 if event.type == pygame.QUIT:
                     Game = False
                 if event.type == pygame.KEYDOWN:

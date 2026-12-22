@@ -1355,6 +1355,10 @@ class Generate():
                   self.AddItemToFurnaceResult("IronIngot", 1 )
                   self.RemoveFuel("Wood")
                   self.RemoveMaterial("Iron")
+                if self.HasMaterial("Meat"):
+                    self.AddItemToFurnaceResult("CookedMeat", 1 )
+                    self.RemoveFuel("Wood")
+                    self.RemoveMaterial("Meat")
 
      def SpillWater(self, player):   
           StartX = int(player.pos.x // 64)
