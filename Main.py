@@ -1,8 +1,7 @@
 #Main issues 
 
-#Make cows colide and then chose a different spot 
-#add multiple cows 
-#make cows unable to walk on water
+#Make cows drop meat
+#Make meat cookable 
 
 #Make sprites look better
 #enemies 
@@ -15,6 +14,7 @@ from Generate import Generate
 import Camera as Cameraa
 import asyncio
 from Animals import Cow
+import random as rng
 pygame.init()
 pygame.display.set_caption("Photo puzzel")
 screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
@@ -158,6 +158,7 @@ class Inventory():
         self.RemoveMode = pygame.image.load("TileSet/Removal_Mode.png").convert_alpha()
         self.IronBar = pygame.image.load("TileSet/IronBar.png").convert_alpha()
         self.Clock = pygame.image.load("TileSet/Clock.png").convert_alpha()
+        self.RawMeat = pygame.image.load("TileSet/RawMeat.png").convert_alpha()
         # Rects and Placement cords
         self.rectBackPack = self.BackPack.get_rect(topleft = (0,20))
         self.rectBuilding = self.Builder.get_rect(topleft=(self.rectBackPack.x + self.Builder.get_width(),self.rectBackPack.y))
@@ -304,6 +305,10 @@ class Inventory():
                         slot.blit(self.BcuketFull, (10, 10))
                     else:
                         slot.blit(self.Bcuket, (10, 10))
+                elif items[i][0] == "Meat":
+                    draw_text(f"{Map.Inventory.get('Meat', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.RawMeat, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -447,7 +452,7 @@ class Inventory():
 
 player = Player(ScreenWidth/2,ScreenHeight/2)
 Map = Generate(screen)
-cow = Cow(ScreenWidth , ScreenHeight)
+cows = [Cow(ScreenWidth, ScreenHeight) for i in range(5)]
 Camera = Cameraa.Camera(player)
 inventory = Inventory()
 text_font = pygame.font.SysFont("None" , 30)
@@ -659,6 +664,20 @@ def SleepTimer():
             Wilderness.SetHour(22)   
         Sleep = False
         Anim = 0
+LastTriggered = 0
+def GenerateCows():
+        global LastTriggered
+        Timer = pygame.time.get_ticks()
+        sec = Timer/ 1000
+        if sec >= LastTriggered:
+            LastTriggered = sec + 30
+            for i in range(rng.randint(1, 7)):
+                newCow = Cow(ScreenWidth, ScreenHeight)
+                newCow.Respawn(Map)
+                cows.append(newCow)
+                newCow.pos.x = max(0, min(newCow.pos.x, Map.Map_Width - newCow.width))
+                newCow.pos.y = max(0, min(newCow.pos.y, Map.Map_Height - newCow.height))
+                cows.append(newCow)
 
 health_bar = Health( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 15 , ScreenHeight / 30, ScreenWidth / 5, 100)     
 stanima_bar = Stanima( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 11 , ScreenHeight / 65, ScreenWidth / 5, 100)   
@@ -674,7 +693,7 @@ async def main():
                 Map.PlayerCode = 1002
             else:
                 Map.PlayerCode = 1000
-            Map.ReadLayer(player)# Not problem
+            Map.ReadLayer(player, cows)# Not problem
             if not Paused :
                 screen.fill("black")
             Map.Load(screen, Camera)# Not problem
@@ -692,8 +711,12 @@ async def main():
                 Started = False
             Map.LoadLayer2(Camera , screen)
             if not Paused:
-                cow.CowUpdate(Map)
-            cow.DrawCow(screen ,Camera)
+                if len(cows) < 15:
+                    GenerateCows()
+                for cow in cows:
+                    cow.CowUpdate(Map, player.pos)
+            for cow in cows:
+                cow.DrawCow(screen, Camera)
             if health_bar.Visible :
                 screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
             Map.LoadLayer3(Camera, screen)
@@ -716,7 +739,7 @@ async def main():
             if not Paused:
                 Map.Grow()
             Map.CheckClose(player.pos)
-            Map.UpdateMinimap(screen , player)
+            Map.UpdateMinimap(screen , player,cows)
             screen.blit(Wilderness.GuideBook , Wilderness.rectBook)
             if Booking :
                 Wilderness.DisplayPage()
@@ -963,6 +986,7 @@ async def main():
                         else:
                             Map.ViewingChest = False
                     if event.key == pygame.K_e and not Paused and not inventoryFull:
+                        cow.HitCow(cows,Map)
                         if Map.HasItem("Axe"):
                             Map.CutDown()
                         if Map.HasItem("Pickaxe"):

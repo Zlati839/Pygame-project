@@ -157,6 +157,7 @@ class Generate():
         self.MiniFurnace = pygame.image.load("TileSet/MiniMap/76767.png").convert_alpha()
         self.MiniBedDown = pygame.image.load("TileSet/MiniMap/MiniBedDown.png")
         self.MiniBedUp =pygame.image.load("TileSet/MiniMap/MiniBedUp.png")
+        self.MiniCow = pygame.image.load("TileSet/MiniMap/MiniCow.png")
 
         self.BedDownLight = pygame.image.load("TileSet/BedDownSelected.png").convert_alpha()
         self.BedUpLight = pygame.image.load("TileSet/BedUpSelected.png").convert_alpha()
@@ -449,17 +450,27 @@ class Generate():
                       CurrentTile[0] += 64 
                  CurrentTile[1] += 64
                  CurrentTile[0] = 0
-     def CheckCowTile(self, Cow):
+     
+     def CheckCowTile(self, Cow, WantedX , WantedY):
+              if not (0 <= WantedX < self.Map_Width and 0 <= WantedY < self.Map_Height):
+                    return "Wall"
               StartX = int(Cow.pos.x // 64)
               Xother = int((Cow.pos.x + Cow.width - 1) // 64)
               StartY = int(Cow.pos.y // 64)
               Yother = int((Cow.pos.y + Cow.height - 1) // 64)
+              # is any part of the cow outside the map?
+              if StartX < 0 or StartY < 0 or Xother >= self.Width or Yother >= self.Height:
+                    return "Wall"
               PlayerRect = pygame.Rect(Cow.pos.x, Cow.pos.y, Cow.width, Cow.height)
+              if self.TileList[WantedY//64][ WantedX//64] == -1:
+                    return "Dont"
               for y in range(StartY, Yother + 1):
                   for x in range(StartX, Xother + 1):
-                     self.positionx = x
-                     self.positiony = y
+                     self.Cowx = x
+                     self.Cowy = y
                      wall_id = self.TileListLayer2[y][x]
+                     if y < 0 or x < 0 or y >= self.Height or x >= self.Width:
+                          return "Wall"
                      if wall_id in self.WallHitboxes:
                          box = self.WallHitboxes[wall_id].move(x * 64, y * 64)
                          if PlayerRect.colliderect(box):
@@ -485,6 +496,7 @@ class Generate():
                      else:
                          self.Inside = False
               return False
+     
      def CheckTile(self, player):
          StartX = int(player.pos.x // 64)
          Xother = int((player.pos.x + player.width - 1) // 64)
@@ -778,7 +790,7 @@ class Generate():
              self.LastTriggered = sec + 30
              for y, row in enumerate(self.TileList):
                 for x, tile in enumerate(row):
-                    que  = rng.randint(0, 70)
+                    que  = rng.randint(0, 100)
                     if que == 1 :
                         quing  = rng.randint(0, 1)
                         if quing == 0:
@@ -1116,7 +1128,7 @@ class Generate():
                         self.AddItem("Stone" , 1)
                         del self.StoneHealth[(x,y)]
 
-     def ReadLayer(self,player):
+     def ReadLayer(self,player,cows):
           self.MiniMapList = [row.copy() for row in self.TileList]
           StartX = int(player.pos.x // 64)
           Xother = int((player.pos.x + player.width - 1) // 64)
@@ -1131,6 +1143,12 @@ class Generate():
                 self.positionx = cx
                 self.positiony = cy
                 self.MiniMapList[cy][cx] = 1000
+                for cow in cows:
+                 cowX = int((cow.pos.x + cow.width / 2) // 64)
+                 cowY = int((cow.pos.y + cow.height / 2) // 64)
+                 cowX = max(0, min(self.Width - 1, cowX))
+                 cowY = max(0, min(self.Height - 1, cowY))
+                 self.MiniMapList[cowY][cowX] = 2000
           for y, row in enumerate(self.TileListLayer2):
              for x, q in enumerate(row):
                     if q != 0 and not (15 <= q <= 30):
@@ -1201,12 +1219,14 @@ class Generate():
                           CurrentImage = self.MiniBedDown
                      if q == 51 or q == 53 :
                           CurrentImage = self.MiniBedUp
+                     if q == 2000:
+                          CurrentImage = self.MiniCow
                      self.MiniMap.blit(CurrentImage, (x * MiniTileSize[0], y * MiniTileSize[1]))
                      CurrentTile[0] += 64 
                  CurrentTile[1] += 64
                  CurrentTile[0] = 0
     
-     def UpdateMinimap(self, screen, player):
+     def UpdateMinimap(self, screen, player,cows):
         self.x = screen.get_width() - self.MiniMap.get_width() - 20
         self.y = self.MiniMap.get_height() // 9
         Timer = pygame.time.get_ticks()
@@ -1214,7 +1234,7 @@ class Generate():
         if sec >= self.LastTriggeredTimer:
             self.LastTriggeredTimer = sec + 0.2  
             self.MiniMap.fill((0, 0, 0, 0))
-            self.ReadLayer(player)
+            self.ReadLayer(player,cows)
             self.LoadMiniMap()
         screen.blit(self.MiniMap, (self.x,self.y))
         pygame.draw.rect(screen,(0, 0, 0),(self.x, self.y, self.MiniMap.get_width(), self.MiniMap.get_height()),3)      
