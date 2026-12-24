@@ -1,12 +1,6 @@
 #Main issues 
-
-#Make cows drop meat
-#Make meat cookable 
-
-#Make sprites look better
 #enemies 
 #planting and growing crops
-#Hunger
 import pygame
 from sys import exit
 import math
@@ -55,6 +49,8 @@ Red = False
 Cooking = False
 inventoryFull = False
 FilledBucket = False
+Lost = False
+FarmCrafting = False
 
 
 class Player():
@@ -114,7 +110,7 @@ class Player():
         self.pos.y += self.velocity_y * dt
         self.pos.x = max(0, min(self.pos.x, Map.Map_Width - self.width))
         self.pos.y = max(0, min(self.pos.y, Map.Map_Height - self.height))    
-        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron","Bed"):
+        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron","Bed","FarmBench"):
             if Map.CheckTile(player) == "Camp":
                 health_bar.TakeDamage(10)
             self.pos = old_pos
@@ -124,8 +120,15 @@ class Player():
         self.pos.y = self.SpawnY
         Map.Inventory.clear()
     def UpdatePlayer(self):
+        global Lost
+        if health_bar.hp  <= 0 :
+            Lost = True
+        hunger_bar.Hunger -= 0.005
+        if hunger_bar.Hunger <= 0 :
+            health_bar.hp -= 0.3
         if self.speed != self.sprint and stanima_bar.Stanima < stanima_bar.Max:
             stanima_bar.Stanima += 0.2
+            hunger_bar.Hunger -= 0.02
         if stanima_bar.Stanima <= 1:
             self.Tired = True
         if stanima_bar.Stanima >= stanima_bar.Max:
@@ -137,6 +140,9 @@ class Player():
 class Inventory():
      def __init__(self ):
         #Images 
+        self.Hoe = pygame.image.load("TileSet/Hoe.png").convert_alpha()
+        self.CraftButtonFarmer = pygame.image.load("TileSet/CraftButtonFarmer.png").convert_alpha()
+        self.FarmerBg = pygame.image.load("TileSet/FarmerBenchBg.png").convert_alpha()
         self.Bcuket = pygame.image.load("TileSet/BucketEmpty.png").convert_alpha()
         self.BcuketFull = pygame.image.load("TileSet/BucketFull.png").convert_alpha()
         self.FurnaceBase = pygame.image.load("TileSet/FurnaceBase.png").convert_alpha()
@@ -197,9 +203,14 @@ class Inventory():
         self.SeedX = (self.InventorySlot1.get_width() - self.Seeds.get_width())/2 
         self.CraftX = ScreenWidth - self.CraftBase.get_width()*2
         self.CraftY = self.CraftBase.get_height() // 9
+        self.FarmX = ScreenWidth - self.CraftBase.get_width()*2
+        self.FarmY = self.CraftBase.get_height() // 9
         self.FurnaceX = ScreenWidth - self.FurnaceBase.get_width()*2
         self.FurnaceY = self.FurnaceBase.get_height() // 9
+        self.FarmerX = ScreenWidth - self.FurnaceBase.get_width()*2
+        self.FarmerY = self.FurnaceBase.get_height() // 9
         self.CraftButtonRect = self.CraftButton.get_rect(topleft = (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()* 0.5))
+        self.CraftButtonFarmRect = self.CraftButton.get_rect(topleft = (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()* 0.5))
         self.Pickaxe = pygame.image.load("TileSet/Pickaxe.png").convert_alpha()
         self.Axe = pygame.image.load("TileSet/Axe.png").convert_alpha()
         self.Tourch = pygame.image.load("TileSet/Tourch.png").convert_alpha()
@@ -210,6 +221,13 @@ class Inventory():
         self.CraftSlot4 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftThing = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+
+        self.FarmSlot1 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.FarmSlot2 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.FarmSlot3 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.FarmSlot4 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.FarmSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        
         self.FurnaceMaterial = pygame.Surface((int(self.CraftBase.get_width() / 5), int(self.CraftBase.get_height() / 5)),pygame.SRCALPHA)
         self.FurnaceFuel = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.FurnaceProduct = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
@@ -458,6 +476,22 @@ class Inventory():
          screen.blit(self.FurnaceMaterial, self.FurnaceMaterialRect)
          screen.blit(self.FurnaceFuel, self.FurnaceFuelRect)
          screen.blit(self.FurnaceProduct, self.FurnaceProductRect)
+     def DisplayFarmerCraft(self):
+         screen.blit(self.FarmerBg, (self.FarmerX , self.FarmerY))
+         screen.blit(self.CraftButtonFarmer, self.CraftButtonFarmRect)
+         for i in range(5):
+             currentImage = None
+             if i == 0 :
+                currentImage = self.Hoe
+    
+             slot = getattr(self, f"FarmSlot{i+1}")
+             x = self.FarmX + 1
+             y = self.FarmY + i * (slot.get_height() + 10)
+             self.FarmSlotPos = getattr(self, "CraftSlotPos", {})
+             self.FarmSlotPos[i] = (x, y)
+             if currentImage != None :
+                slot.blit(currentImage , (10,10))
+             screen.blit(slot, ( x  , y))
 
             
 
@@ -545,6 +579,8 @@ class Mains():
         self.QuitPausedRects = self.MenuPause.get_rect(topleft = (ScreenWidth / 2.45,ScreenHeight/1.9))
         self.Pausebg = pygame.Surface((ScreenWidth, ScreenHeight),pygame.SRCALPHA)
         self.Pausebg.fill((0, 0, 0, 125))
+        self.Losebg = pygame.Surface((ScreenWidth, ScreenHeight),pygame.SRCALPHA)
+        self.Losebg.fill((125, 0, 0, 125))
         self.quit = pygame.image.load("TileSet/Quit.png").convert_alpha()
         self.Settings = pygame.image.load("TileSet/Settings.png").convert_alpha()
         self.Background = pygame.image.load("TileSet/MenuBackground.png").convert_alpha()
@@ -559,6 +595,10 @@ class Mains():
         self.PlayRect = self.Play.get_rect(topleft=(self.PlayX, self.PlayY))
         self.SettingsRect = self.Play.get_rect(topleft=(self.PlayX, self.SettingsY +self.Play.get_height() /3 ))
         self.QuitsRect = self.Play.get_rect(topleft=(self.PlayX, self.QuitY + self.Play.get_height() /1.5 ))
+        self.ToMenuDeath = pygame.image.load("TileSet/MenuPaused.png").convert_alpha()
+        self.MenuDeathRects = self.ToMenuDeath.get_rect(topleft = (ScreenWidth / 2.45,ScreenHeight/2.6))
+        self.QuitDeath = pygame.image.load("TileSet/QuitPaused.png").convert_alpha()
+        self.QuitDeathRects = self.ToMenuDeath.get_rect(topleft = (ScreenWidth / 2.45,ScreenHeight/1.9))
 
 Wilderness = World()
 Menus = Mains()
@@ -643,19 +683,34 @@ class Stanima():
         pygame.draw.rect(display,"black",(self.x , self.y , self.h ,self.w))
         pygame.draw.rect(display,"Yellow",(self.x , self.y , self.h/Ratio ,self.w))
 
-        
+class Hungry():
+    def __init__(self, x, y, w, h, maxhunger):
+        self.x = x
+        self.y = y
+        self.w = w
+        self.h = h
+        self.Hunger = maxhunger
+        self.Max = maxhunger
+    def Draw(self,display):
+        Ratio = self.Max / self.Hunger
+        pygame.draw.rect(display,"black",(self.x , self.y , self.h ,self.w))
+        pygame.draw.rect(display,"brown",(self.x , self.y , self.h/Ratio ,self.w))
+
 
 def draw_text(text , font , text_color , x ,y ,screen):
     img = font.render(text , True , text_color)
     screen.blit(img,(x,y))
 
 def Restart():
-    global LockWater
+    global LockWater , LastTriggered
     LockWater = False
     player.PlayerRespawn()
     Map.Regenerate()
     Map.GenerateStone()
     Map.GrowNow()
+    cows.clear()
+    cows.extend(Cow(ScreenWidth, ScreenHeight) for i in range(5))
+    LastTriggered = 0
 Goal = 0
 idk = False
 def SleepTimer():
@@ -690,10 +745,12 @@ def GenerateCows():
                 newCow.pos.y = max(0, min(newCow.pos.y, Map.Map_Height - newCow.height))
                 cows.append(newCow)
 
+
 health_bar = Health( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 15 , ScreenHeight / 30, ScreenWidth / 5, 100)     
-stanima_bar = Stanima( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 11 , ScreenHeight / 65, ScreenWidth / 5, 100)   
+stanima_bar = Stanima( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 11 , ScreenHeight / 65, ScreenWidth / 5, 100)
+hunger_bar = Hungry(ScreenWidth / 50, ScreenHeight - ScreenHeight / 8, ScreenHeight / 65, ScreenWidth / 5, 100) 
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking ,inventoryFull,FilledBucket,Sleep,Anim,idk ,health_bar
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking ,inventoryFull,FilledBucket,Sleep,Anim,idk ,health_bar,Lost,FarmCrafting
     while Game:
         if Playing :
             if Red:
@@ -705,10 +762,10 @@ async def main():
             else:
                 Map.PlayerCode = 1000
             Map.ReadLayer(player, cows)# Not problem
-            if not Paused :
+            if not Paused and not Lost:
                 screen.fill("black")
             Map.Load(screen, Camera)# Not problem
-            if not Paused:
+            if not Paused and not Lost:
                 player.UpdatePlayer()
             if not LockWater : # Not Problem
                 Map.GenerateWater(screen, Camera, False, 0)
@@ -721,7 +778,7 @@ async def main():
                 Map.GrowNow()
                 Started = False
             Map.LoadLayer2(Camera , screen)
-            if not Paused:
+            if not Paused and not Lost:
                 if len(cows) < 15:
                     GenerateCows()
                 for cow in cows:
@@ -738,7 +795,7 @@ async def main():
             inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0 , inventory.LimitBuild)
             screen.blit(inventory.Inventory , inventory.rectInvetory)
             screen.blit(inventory.BuildGui, inventory.rectGui)
-            if not Paused:
+            if not Paused and not Lost:
                 Wilderness.DaytimeThing()
                 Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState,player,HasTourch)
             inventory.UpdateInventory()
@@ -747,7 +804,7 @@ async def main():
             screen.blit(inventory.BackPack , inventory.rectBackPack)
             screen.blit(inventory.Builder , inventory.rectBuilding)
             Map.Recipie()
-            if not Paused:
+            if not Paused and not Lost:
                 Map.Grow()
             Map.CheckClose(player.pos)
             Map.UpdateMinimap(screen , player,cows)
@@ -759,6 +816,8 @@ async def main():
                 inventory.DisplayDetails()
             if Crafting:
                 inventory.DisplayCraft()
+            if FarmCrafting :
+                inventory.DisplayFarmerCraft()
             if Map.HasItem("Tourch"):
                 HasTourch = True
             else :
@@ -768,10 +827,11 @@ async def main():
             if Map.HasItem("Clock"):
                 draw_text(f"{Wilderness.TimeText}", tutorial_font, (255, 255, 255),Wilderness.x + Wilderness.GuideBook.get_width()/2 , Wilderness.y + Wilderness.GuideBook.get_height()* 1.2 , screen)
             Map.Cook()
-            if not Paused:
+            if not Paused and not Lost:
                 health_bar.Iframes(player)
             health_bar.Draw(screen)
             stanima_bar.Draw(screen)
+            hunger_bar.Draw(screen)
             if Paused:
                 screen.blit(Menus.Pausebg,(0,0))
                 draw_text("Paused", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
@@ -783,7 +843,16 @@ async def main():
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 else:
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-
+            if Lost:
+                screen.blit(Menus.Losebg,(0,0))
+                draw_text("Defeated", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
+                screen.blit(Menus.ToMenuDeath, Menus.MenuDeathRects)
+                screen.blit(Menus.QuitDeath , Menus.QuitDeathRects)
+                mouse_pos = pygame.mouse.get_pos()
+                if Menus.MenuDeathRects.collidepoint(mouse_pos) or Menus.QuitDeathRects.collidepoint(mouse_pos) :
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+                else:
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
             if Sleep:
                 Anim = min(Anim + 10, 255)
                 Sleeper.fill((0, 0, 0, Anim))
@@ -887,6 +956,11 @@ async def main():
                                                     
                         if event.button == 1 and Building:
                             Map.PlaceBuild(Camera)
+                        if event.button == 1 and Menus.MenuDeathRects.collidepoint(event.pos) and Lost:
+                            Lost = False 
+                            Playing = False
+                        if event.button == 1 and Menus.QuitDeathRects.collidepoint(event.pos) and Lost:
+                            Game = False
                         if event.button == 1 and Menus.PlayPauseRects.collidepoint(event.pos) and Paused:
                             pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                             Paused = False
@@ -938,11 +1012,14 @@ async def main():
                                 material = inventory.SlotMaterial.get(i)      
                                 if material == "CookedMeat":
                                     Map.RemoveItem("CookedMeat" , 1)
+                                    hunger_bar.Hunger += 20
+                                    if hunger_bar.Hunger > 100:
+                                        hunger_bar.Hunger = 100
                 #======================================    
                 if event.type == pygame.QUIT:
                     Game = False
                 if event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE :
+                    if event.key == pygame.K_ESCAPE and not Lost:
                         Paused = True
                     if event.key == pygame.K_e and Booking:
                         Booking = False
@@ -958,6 +1035,8 @@ async def main():
                         idk = True
                     if event.key == pygame.K_e and Map.CloseTOCrafting and not Paused:
                         Crafting = not Crafting
+                    if event.key == pygame.K_e and Map.CloseTOFarmerBench and not Paused:
+                        FarmCrafting = not FarmCrafting
                     if event.key == pygame.K_e and Map.CloseTOFurnace and not Paused:
                         Cooking = not Cooking
                     if event.key == pygame.K_RIGHT:
@@ -1004,6 +1083,8 @@ async def main():
                             Map.CurrentBuild = 44
                         if event.key == pygame.K_5 and Building:
                             Map.CurrentBuild = 50
+                        if event.key == pygame.K_6 and Building:
+                            Map.CurrentBuild = 60
                     if event.key == pygame.K_0 and Building:
                         Map.CurrentBuild = -2
                 if event.type == pygame.KEYDOWN:
@@ -1090,6 +1171,8 @@ async def main():
                         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         Playing = True
                         Restart()
+                        hunger_bar.Hunger = hunger_bar.Max
+                        stanima_bar.Stanima = stanima_bar.Max 
                         health_bar.hp = health_bar.Max
                     if event.button == 1 and Menus.SettingsRect.collidepoint(event.pos):
                         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)

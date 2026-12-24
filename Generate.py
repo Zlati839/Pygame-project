@@ -72,6 +72,8 @@ class Generate():
         self.IronOreHit = pygame.image.load("TileSet/IronOreHit.png").convert_alpha()
         self.Furnace = pygame.image.load("TileSet/Furnace.png").convert_alpha()
         self.FurnaceMarked = pygame.image.load("TileSet/FurnaceMarked.png").convert_alpha()
+        self.FarmBench = pygame.image.load("TileSet/FarmersBench.png").convert_alpha()
+        self.FarmBenchMarked = pygame.image.load("TileSet/FarmersBenchMarked.png").convert_alpha()
         self.ChestSlot1 = pygame.Surface((int((self.ChestInventory.get_width() / 1.3)/ 5), int(self.ChestInventory.get_height() / 7)),pygame.SRCALPHA)
         slotW = int((self.ChestInventory.get_width() / 1.3) / 5)
         slotH = int(self.ChestInventory.get_height() / 7)
@@ -181,6 +183,7 @@ class Generate():
         self.HitIron = False
         self.HitStoneDuration = 100
         self.CloseTOCrafting = False
+        self.CloseTOFarmerBench = False
 
         self.FurnaceMaterial = {}
         self.FurnaceFuel = {}
@@ -530,6 +533,8 @@ class Generate():
                     self.Inside = True
                 if self.TileListLayer2[y][x] == 50 or self.TileListLayer2[y][x] == 51 or  self.TileListLayer2[y][x] == 52 or self.TileListLayer2[y][x] == 53:
                      return "Bed"
+                if self.TileListLayer2[y][x] == 60 or self.TileListLayer2[y][x] == 61:
+                     return "FarmBench"
                 else:
                     self.Inside = False
                     
@@ -550,6 +555,7 @@ class Generate():
             Iron = False
             Furnace = False
             Bed = False
+            FarmBench = False
             player_pos = pygame.math.Vector2(pos)
             px, py = int(pos[0] // 64), int(pos[1] // 64)
             R = 5
@@ -569,6 +575,7 @@ class Generate():
                             Iron = False
                             Furnace = False
                             Bed = False
+                            FarmBench = False
                             self.DistanceHighLight = dist
                             closest = (x, y)
                     if self.TileListLayer2[y][x] == 101 or self.TileListLayer2[y][x] == 102 :
@@ -583,6 +590,7 @@ class Generate():
                             Iron = False
                             Furnace = False
                             Bed = False
+                            FarmBench = False
                             self.DistanceHighLight = dist
                             closest = (x, y)
                     if self.TileListLayer2[y][x] == 40 or self.TileListLayer2[y][x] == 41 :
@@ -597,23 +605,25 @@ class Generate():
                             Iron = False
                             Furnace = False
                             Bed = False
+                            FarmBench = False
                             self.DistanceHighLight = dist
                             closest = (x, y)
                     if self.TileList[y][x] == 6 or self.TileList[y][x] == 8 :
-                                    self.TileList[y][x] = 6
-                                    dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
-                                    if dist < self.DistanceHighLight:
-                                        Chest = False
-                                        cobble = False
-                                        Stone = False
-                                        Stick = True
-                                        Table = False
-                                        cobble = False
-                                        Iron = False
-                                        Furnace = False
-                                        Bed = False
-                                        self.DistanceHighLight = dist
-                                        closest = (x, y)
+                        self.TileList[y][x] = 6
+                        dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
+                        if dist < self.DistanceHighLight:
+                            Chest = False
+                            cobble = False
+                            Stone = False
+                            Stick = True
+                            Table = False
+                            cobble = False
+                            Iron = False
+                            Furnace = False
+                            Bed = False
+                            FarmBench = False
+                            self.DistanceHighLight = dist
+                            closest = (x, y)
                     if self.TileList[y][x] == 7 or self.TileList[y][x] == 9 :
                         self.TileList[y][x] = 7
                         dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
@@ -626,6 +636,7 @@ class Generate():
                             Iron = False
                             Furnace = False
                             Bed = False
+                            FarmBench = False
                             self.DistanceHighLight = dist
                             closest = (x, y)
                     if self.TileListLayer2[y][x] == 43 or self.TileListLayer2[y][x] == 44 :
@@ -640,6 +651,7 @@ class Generate():
                             Iron = False
                             Furnace = False
                             Bed = False
+                            FarmBench = False
                             self.CloseTOCrafting = True
                             self.DistanceHighLight = dist
                             closest = (x, y)
@@ -655,6 +667,7 @@ class Generate():
                             Iron = True
                             Furnace = False
                             Bed = False
+                            FarmBench = False
                             self.DistanceHighLight = dist
                             closest = (x, y)
                     if self.TileListLayer2[y][x] == 45 or self.TileListLayer2[y][x] == 46 :
@@ -669,6 +682,7 @@ class Generate():
                             Iron = False
                             Furnace = True
                             Bed = False
+                            FarmBench = False
                             self.DistanceHighLight = dist
                             self.CloseTOFurnace = True
                             closest = (x, y)
@@ -677,23 +691,38 @@ class Generate():
                         self.TileListLayer2[y - 1][x] = 51
                         dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
                         if dist < self.DistanceHighLight :
-                                    Stone = False
-                                    Chest = False
-                                    cobble = False
-                                    Stick = False
-                                    Table = False
-                                    Iron = False
-                                    Furnace = False
-                                    Bed = True
-                                    self.DistanceHighLight = dist
-                                    closest = (x, y)
-                    
-
+                            Stone = False
+                            Chest = False
+                            cobble = False
+                            Stick = False
+                            Table = False
+                            Iron = False
+                            Furnace = False
+                            Bed = True
+                            FarmBench = False
+                            self.DistanceHighLight = dist
+                            closest = (x, y)
+                    if self.TileListLayer2[y][x] == 60 or self.TileListLayer2[y][x] == 61 :
+                        self.TileListLayer2[y][x] = 60
+                        dist = player_pos.distance_squared_to(pygame.math.Vector2(x * 64, y * 64))
+                        if dist < self.DistanceHighLight :
+                            Stone = False
+                            Chest = False
+                            cobble = False
+                            Stick = False
+                            Table = False
+                            Iron = False
+                            Furnace = False
+                            Bed = False
+                            FarmBench = True
+                            self.DistanceHighLight = dist
+                            closest = (x, y)
                     
             if closest:
                 if Stone:
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
+                    self.CloseTOFarmerBench = False 
                     x, y = closest
                     self.TileListLayer2[y][x] = 102
                     self.NearChest = False
@@ -702,6 +731,7 @@ class Generate():
                 elif Chest:
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
+                    self.CloseTOFarmerBench = False 
                     x, y = closest
                     self.TileListLayer2[y][x] = 41
                     self.NearChest = True
@@ -709,6 +739,7 @@ class Generate():
                 elif Stick:
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
+                    self.CloseTOFarmerBench = False 
                     x, y = closest
                     self.TileList[y][x] = 8
                     self.NearChest = False
@@ -717,6 +748,7 @@ class Generate():
                 elif cobble :
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
+                    self.CloseTOFarmerBench = False 
                     x, y = closest
                     self.TileList[y][x] = 9
                     self.NearChest = False
@@ -724,6 +756,7 @@ class Generate():
                     self.NearBed = False
                 elif Table :
                     self.CloseTOFurnace = False
+                    self.CloseTOFarmerBench = False 
                     x, y = closest
                     self.TileListLayer2[y][x] = 44
                     self.NearChest = False
@@ -731,6 +764,7 @@ class Generate():
                     self.NearBed = False
                 elif Iron :
                     self.CloseTOFurnace = False
+                    self.CloseTOFarmerBench = False 
                     x, y = closest
                     self.TileListLayer2[y][x] = 104
                     self.NearChest = False
@@ -738,18 +772,28 @@ class Generate():
                     self.NearBed = False
                 elif Furnace:
                     x, y = closest
+                    self.CloseTOFarmerBench = False 
                     self.TileListLayer2[y][x] = 46
                     self.NearChest = False 
                     self.ViewingChest = False
                     self.NearBed = False
                 elif Bed:
+                    self.CloseTOFarmerBench = False 
                     x, y = closest
                     self.TileListLayer2[y][x] = 52
                     self.TileListLayer2[y - 1][x] = 53
                     self.NearChest = False
                     self.ViewingChest = False
                     self.NearBed = True
+                elif FarmBench:
+                    self.CloseTOFarmerBench = True
+                    x, y = closest
+                    self.TileListLayer2[y][x] = 61
+                    self.NearChest = False
+                    self.ViewingChest = False
+                    self.NearBed = False
                 else:
+                    self.CloseTOFarmerBench = False 
                     self.NearBed = False
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
@@ -893,6 +937,8 @@ class Generate():
         elif self.CurrentBuild == 50:
              CurrentImage = self.BedDown
              CurrentImage2 = self.BedUp
+        elif self.CurrentBuild == 60:
+            CurrentImage = self.FarmBench
         if not self.CurrentBuild == -2:
             Preview = CurrentImage.copy()
             Preview.set_alpha(120)
@@ -925,15 +971,22 @@ class Generate():
              if not self.HasItem("Stone", 5):
                  return
          if self.CurrentBuild == 44 :
-                      if not self.HasItem("Wood", 10):
-                          return
-                      if not self.HasItem("Stone", 50):
-                          return
+             if not self.HasItem("Wood", 10):
+                 return
+             if not self.HasItem("Stone", 50):
+                 return
          if self.CurrentBuild == 50:
              if not self.HasItem("Wood" , 30):
                  return  
              if not self.HasItem("Stone" , 10):
                  return
+        #if self.CurrentBuild == 60 :
+                     #if not self.HasItem("Wood", 15):
+                         #return
+                     #if not self.HasItem("Stone", 1):
+                         #return
+                     #if not self.HasItem("seed", 1):
+                         #return
          mouseX, mouseY = pygame.mouse.get_pos()
          tileX = int((mouseX + camera.offset.x) // 64)
          tileY = int((mouseY + camera.offset.y) // 64)
@@ -973,6 +1026,8 @@ class Generate():
          elif self.CurrentBuild == 50 :
                          self.TileListLayer2[tileY][tileX] = 50
                          self.TileListLayer2[tileY - 1][tileX] = 51
+         elif self.CurrentBuild == 60 :
+                self.TileListLayer2[tileY][tileX] = 60
         
          elif self.CurrentBuild == -2 :
              if self.TileList[tileY][tileX] in (14, 15, 16, 19, 30):
@@ -1012,6 +1067,10 @@ class Generate():
          if self.CurrentBuild == 50:
             self.RemoveItem("Wood", 30)
             self.RemoveItem("Stone", 10)
+         #if self.CurrentBuild == 44 :
+             #self.RemoveItem("Wood", 15)
+             #self.RemoveItem("Stone", 1)
+             #self.RemoveItem("seed", 1)
   
      def LoadLayer2(self, camera, screen):
       x0, y0, x1, y1 = self.VisibleRange(camera, screen)
@@ -1060,6 +1119,10 @@ class Generate():
                  CurrentImage = self.BedDownLight
             if q == 53:
                  CurrentImage = self.BedUpLight
+            if q == 60:
+                 CurrentImage = self.FarmBench
+            if q == 61 :
+                 CurrentImage = self.FarmBenchMarked
             if q in self.WallImages:
                 screen.blit(self.WallImages[q],(x * 64 - camera.offset.x, y * 64 - camera.offset.y))
             elif q in self.DoorImages:
