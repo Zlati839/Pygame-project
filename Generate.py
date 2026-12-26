@@ -10,7 +10,9 @@ class Generate():
         self.GuiRects = []
         self.PlayerCode = 1000
         self.recipieId = 2
+        self.recipieFarmId = 1
         self.CurrentRecipie = None
+        self.CurrentRecipieFarm = None
         self.ChestFont = pygame.font.SysFont("None" , 30)
         self.ViewingChest = False
         self.RemoveBuilds = False   
@@ -35,6 +37,7 @@ class Generate():
         positionx = None
         positiony = None
         # Tiles Images
+        self.Hoe = pygame.image.load("TileSet/Hoe.png").convert_alpha()
         self.Grass1 =  pygame.image.load("TileSet/Sprite-0001.png").convert_alpha()
         self.Grass2 =  pygame.image.load("TileSet/Sprite-0004.png").convert_alpha()
         self.Water =  pygame.image.load("TileSet/Sprite-0005.png").convert_alpha()
@@ -127,6 +130,7 @@ class Generate():
      "Axe" : pygame.image.load("TileSet/Axe.png").convert_alpha(),
      "Tourch" : pygame.image.load("TileSet/Tourch.png").convert_alpha(),
      "Iron" : pygame.image.load("TileSet/IronIngot.png").convert_alpha(),
+     "Hoe" : pygame.image.load("TileSet/Hoe.png").convert_alpha()
      }
         self.WallHitboxes = {wall_id: image.get_bounding_rect()for wall_id, image in {**self.WallImages, **self.WallImagesStone}.items()}
         self.MiniMapList = []
@@ -167,6 +171,9 @@ class Generate():
         self.TreeHitUp = pygame.image.load("TileSet/TreeUpHit.png").convert_alpha()
         self.TreeHitDown = pygame.image.load("TileSet/HitTreeDown.png").convert_alpha()
         self.StoneHit = pygame.image.load("TileSet/StoneHit.png").convert_alpha()
+
+        self.CropDry = pygame.image.load("TileSet/CropLand.png").convert_alpha()
+        self.CropWet = pygame.image.load("TileSet/WateredLand.png").convert_alpha()
         
         self.MaterialChestList = {}
         self.x = screen.get_width() - self.MiniMap.get_width() - 20
@@ -190,7 +197,7 @@ class Generate():
         self.FurnaceProduct = {}
 
         self.Recipes = {"Pickaxe": {"Wood": 25,"Stone": 30}, "Axe": {"Wood": 25,"Stone": 25} , "Tourch": {"Wood": 10 , "Stone": 3} , "Clock" : {"IronIngot": 20} , "Bucket" : {"IronIngot" : 30 , "Stone" : 10}}
-     
+        self.FarmRecipes = {"Hoe": {"Wood": 20,"IronIngot": 10},"PotatoSeeds" : {"seed" : 2 }}
      def Regenerate(self):
          self.widthStoneTile = rng.randint(20, 40)
          self.heightStoneTile = rng.randint(20, 40)
@@ -406,7 +413,11 @@ class Generate():
                         CurrentTile[0] += 64                        
                         continue
                       if q == -1 :
-                        CurrentImage = self.Water
+                          CurrentImage = self.Water
+                      if q == -10:
+                          CurrentImage = self.CropDry
+                      if q == -11:
+                           CurrentImage = self.CropWet
                       if q == 0 :
                           CurrentImage = self.Grass1
                       if q == 1 :
@@ -1374,6 +1385,18 @@ class Generate():
         elif self.recipieId == 5:
             self.CurrentRecipie = self.Recipes["Bucket"]
     
+     def FarmRecipie(self):
+             if self.recipieFarmId == 1:
+                 self.CurrentRecipieFarm = self.FarmRecipes["Hoe"]
+             elif self.recipieFarmId == 2:
+                 self.CurrentRecipieFarm = self.FarmRecipes["PotatoSeeds"]
+             elif self.recipieFarmId == 3:
+                 self.CurrentRecipieFarm = self.FarmRecipes["Hoe"]
+             elif self.recipieFarmId == 4:
+                     self.CurrentRecipieFarm = self.FarmRecipes["Hoe"]
+             elif self.recipieFarmId == 5:
+                 self.CurrentRecipieFarm = self.FarmRecipes["Hoe"]
+    
      def IsMouseOverGui(self):
              mouse = pygame.mouse.get_pos()
              screen = pygame.display.get_surface()
@@ -1433,5 +1456,19 @@ class Generate():
             for x in range(StartX, Xother + 1):
                 self.positionx = x
                 self.positiony = y
-                self.TileList[y][x] = -1
-                  
+                if self.TileList[y][x] == -10 or self.TileList[y][x] == -11 :
+                    self.TileList[y][x] = -11
+                else:
+                    self.TileList[y][x] = -1
+
+     def UseHoe(self,player):
+          StartX = int(player.pos.x // 64)
+          Xother = int((player.pos.x + player.width - 1) // 64)
+          StartY = int(player.pos.y // 64)
+          Yother = int((player.pos.y + player.height - 1) // 64)
+          PlayerRect = pygame.Rect(player.pos.x, player.pos.y, player.width, player.height)
+          for y in range(StartY, Yother + 1):
+             for x in range(StartX, Xother + 1):
+                self.positionx = x
+                self.positiony = y
+                self.TileList[y][x] = -10             

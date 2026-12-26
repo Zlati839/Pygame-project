@@ -140,6 +140,7 @@ class Player():
 class Inventory():
      def __init__(self ):
         #Images 
+        self.PotatoSeeds = pygame.image.load("TileSet/PotatoSeeds.png").convert_alpha()
         self.Hoe = pygame.image.load("TileSet/Hoe.png").convert_alpha()
         self.CraftButtonFarmer = pygame.image.load("TileSet/CraftButtonFarmer.png").convert_alpha()
         self.FarmerBg = pygame.image.load("TileSet/FarmerBenchBg.png").convert_alpha()
@@ -193,6 +194,9 @@ class Inventory():
         self.DisplaySlotWood = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
         self.DisplaySlotIron = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
         self.DisplaySlotStone = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
+        self.DisplaySlotWoodFarm = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
+        self.DisplaySlotIronFarm = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
+        self.DisplaySlotSeedFarm = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
         #Placement cords that need to be here
         self.xSlot  = (self.Inventory.get_width() - self.InventorySlot1.get_width()) / 2
         self.YDistance  = (self.Inventory.get_height() -  self.InventorySlot1.get_height()*7 ) / 8
@@ -221,7 +225,7 @@ class Inventory():
         self.CraftSlot4 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftThing = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
-
+        self.CraftThingFarmer = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.FarmSlot1 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.FarmSlot2 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.FarmSlot3 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
@@ -255,6 +259,7 @@ class Inventory():
         self.rectInvetory.topleft = (rect.x - self.Inventory.get_width(),rect.y)
         self.rectBuilding.topleft = (rect.x + self.Builder.get_width(),rect.y)
         self.rectGui.topleft = (self.rectInvetory.x - self.BuildGui.get_width(),rect.y)
+    
      def DisplayDetails(self):
          global WoodMode,StoneMode
          if WoodMode:
@@ -263,6 +268,7 @@ class Inventory():
              screen.blit(self.StoneGui , (self.GuiBuildsX ,self.GuiBuildsY )) 
          if Utility:
              screen.blit(self.UtilityGui , (self.GuiBuildsX ,self.GuiBuildsY ))
+    
      def UpdateInventory(self):
          count = len(Map.Inventory)
          items = list(Map.Inventory.items())
@@ -324,6 +330,10 @@ class Inventory():
                         slot.blit(self.BcuketFull, (10, 10))
                     else:
                         slot.blit(self.Bcuket, (10, 10))
+                elif items[i][0] == "Hoe":
+                                    draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                                    slot = getattr(self, f"InventorySlot{i+1}")
+                                    slot.blit(self.Hoe, (10, 10))
                 elif items[i][0] == "Meat":
                     draw_text(f"{Map.Inventory.get('Meat', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
@@ -335,12 +345,14 @@ class Inventory():
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
+    
      def DebugInventoryPositions(self):
          for i in range(7):
             x = self.rectInvetory.x + self.xSlot
             y = self.rectInvetory.y + self.YDistance + i * (self.InventorySlot1.get_height() + self.YDistance)
             setattr(self, f"InventorySlotPos{i+1}", (x, y))
             screen.blit(getattr(self, f"InventorySlot{i+1}"), (x, y))
+    
      def DebugBuildPositions(self):
                    for i in range(7):
                       x = self.rectGui.x + self.xSlotBuild
@@ -357,6 +369,7 @@ class Inventory():
                       if i == 6 :
                           slot.blit(self.RemoveMode,(0,0))
                       screen.blit(slot, (x, y))
+    
      def DisplayCraft(self):
         self.CraftThing.fill((0, 0, 0, 0))
         self.DisplaySlotWood.fill((0, 0, 0, 0))
@@ -426,6 +439,7 @@ class Inventory():
             screen.blit(self.DisplaySlotStone, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.1 ))
         else:
             screen.blit(self.DisplaySlotIron, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.5))
+    
      def Craft(self):
         recipe = Map.CurrentRecipie
         wood_required = recipe.get("Wood", 0)
@@ -450,6 +464,7 @@ class Inventory():
                 Map.AddItem("Bucket")
                 Map.RemoveItem("IronIngot",30)
                 Map.RemoveItem("Stone",10)
+   
      def DisplayFurncae(self):
          self.FurnaceFuel.fill((0,0,0,0))
          self.FurnaceMaterial.fill((0,0,0,0))
@@ -476,22 +491,77 @@ class Inventory():
          screen.blit(self.FurnaceMaterial, self.FurnaceMaterialRect)
          screen.blit(self.FurnaceFuel, self.FurnaceFuelRect)
          screen.blit(self.FurnaceProduct, self.FurnaceProductRect)
+   
      def DisplayFarmerCraft(self):
-         screen.blit(self.FarmerBg, (self.FarmerX , self.FarmerY))
-         screen.blit(self.CraftButtonFarmer, self.CraftButtonFarmRect)
+         self.CraftThingFarmer.fill((0, 0, 0, 0))
+         self.DisplaySlotIronFarm.fill((0,0,0,0))
+         self.DisplaySlotSeedFarm.fill((0,0,0,0))
+         self.DisplaySlotWoodFarm.fill((0,0,0,0))
+         recipe = Map.CurrentRecipieFarm
+         screen.blit(self.FarmerBg, (self.FarmerX, self.FarmerY))
+         screen.blit(self.CraftButton, self.CraftButtonFarmRect)
+         wood_required = recipe.get("Wood", 0)
+         Iron_required = recipe.get("IronIngot", 0)
+         Seeds_required = recipe.get("seed", 0)
+         matXWood = self.DisplaySlotWoodFarm.get_width()/2 - self.Wood.get_width()
+         numbermatWoodX = matXWood + matXWood + matXWood /1.3
+         currentColorWood = (255, 255, 255)
+         currentColorSteel = (255, 255, 255)
+         currentColorSeed = (255, 255, 255)
+         if Map.recipieFarmId == 1 :
+            self.DisplaySlotIronFarm.blit(self.IronBar,(matXWood,0)) 
+            self.DisplaySlotWoodFarm.blit(self.Wood,(matXWood,0))
+         elif Map.recipieFarmId == 2:
+             self.DisplaySlotSeedFarm.blit(self.PotatoSeeds,(matXWood,0)) 
+         if Map.recipieFarmId == 1:
+                self.CraftThingFarmer.blit(self.Hoe,(0,0))
+         elif Map.recipieFarmId == 2:   
+                self.CraftThingFarmer.blit(self.PotatoSeeds,(0,0))
+         elif Map.recipieFarmId == 3:
+                self.CraftThingFarmer.blit(self.Hoe,(0,0))
+         elif Map.recipieFarmId == 4:
+                self.CraftThingFarmer.blit(self.Hoe,(0,0))
+         elif Map.recipieFarmId == 5:
+                self.CraftThingFarmer.blit(self.Hoe,(0,0))
+         if Map.Inventory.get('Wood', 0) >= wood_required:
+             currentColorWood = (0, 255, 0) 
+         if Map.Inventory.get('IronIngot', 0) >= Iron_required:
+             currentColorSteel = (0, 255, 0)
+         if Map.Inventory.get('seed', 0) >= Seeds_required:
+             currentColorSeed = (0, 255, 0)
+         if recipe:
+             if Map.recipieFarmId == 1 :
+                draw_text(f"{Map.Inventory.get('Wood', 0)}/{wood_required}",tutorial_font,currentColorWood,numbermatWoodX , self.DisplaySlotWood.get_height()/3 ,self.DisplaySlotWoodFarm)
+                draw_text(f"{Map.Inventory.get('IronIngot', 0)}/{Iron_required}",tutorial_font,currentColorSteel,numbermatWoodX , self.DisplaySlotWood.get_height()/3,self.DisplaySlotIronFarm)
+             elif  Map.recipieFarmId == 2 :    
+                 draw_text(f"{Map.Inventory.get('seed', 0)}/{Seeds_required}",tutorial_font,currentColorSeed,numbermatWoodX , self.DisplaySlotWood.get_height()/3,self.DisplaySlotSeedFarm)
          for i in range(5):
              currentImage = None
              if i == 0 :
                 currentImage = self.Hoe
-    
+             if i == 1 :
+                 currentImage = self.PotatoSeeds    
              slot = getattr(self, f"FarmSlot{i+1}")
              x = self.FarmX + 1
              y = self.FarmY + i * (slot.get_height() + 10)
-             self.FarmSlotPos = getattr(self, "CraftSlotPos", {})
+             self.FarmSlotPos = getattr(self, "FarmSlotPos", {})
              self.FarmSlotPos[i] = (x, y)
              if currentImage != None :
                 slot.blit(currentImage , (10,10))
              screen.blit(slot, ( x  , y))
+         screen.blit(self.CraftThingFarmer, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 0.85 ,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 2  ))
+         screen.blit(self.DisplaySlotWoodFarm, (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.5))
+         screen.blit(self.DisplaySlotIronFarm, (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.1 ))
+         screen.blit(self.DisplaySlotSeedFarm, (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.5))
+     def CraftFarm(self):
+             recipe = Map.CurrentRecipieFarm
+             wood_required = recipe.get("Wood", 0)
+             Iron_required = recipe.get("IronIngot", 0)
+             if Map.Inventory.get('Wood', 0) >= wood_required and Map.Inventory.get('IronIngot', 0) >= Iron_required and not inventoryFull:
+                 if Map.recipieFarmId == 1 and not Map.HasItem("Hoe") :
+                     Map.AddItem("Hoe")
+                     Map.RemoveItem("Wood",20)
+                     Map.RemoveItem("IronIngot",10)         
 
             
 
@@ -804,6 +874,7 @@ async def main():
             screen.blit(inventory.BackPack , inventory.rectBackPack)
             screen.blit(inventory.Builder , inventory.rectBuilding)
             Map.Recipie()
+            Map.FarmRecipie()
             if not Paused and not Lost:
                 Map.Grow()
             Map.CheckClose(player.pos)
@@ -864,6 +935,8 @@ async def main():
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1 and inventory.CraftButtonRect.collidepoint(event.pos) and Crafting:
                         inventory.Craft()
+                    if event.button == 1 and inventory.CraftButtonFarmRect.collidepoint(event.pos) and FarmCrafting:
+                            inventory.CraftFarm()
                     if Crafting:
                         for i in range(5):
                             pos = inventory.CraftSlotPos[i]
@@ -879,6 +952,15 @@ async def main():
                                     Map.recipieId = 4
                                 elif i == 4:
                                     Map.recipieId = 5
+                    if FarmCrafting:
+                        for i in range(5):
+                            pos = inventory.FarmSlotPos[i]
+                            size = getattr(inventory, f"FarmSlot{i+1}").get_size()
+                            if pygame.Rect(pos, size).collidepoint(event.pos) :
+                                if i == 0 :
+                                    Map.recipieFarmId = 1
+                                if i == 1 :
+                                     Map.recipieFarmId = 2
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     #============
                     if event.button == 1:
@@ -928,6 +1010,8 @@ async def main():
                                         Map.ExchangeToChest("Clock", Map.Inventory.get("Clock", 0))
                                     if material == "IronIngot":
                                         Map.ExchangeToChest("IronIngot", Map.Inventory.get("IronIngot", 0))
+                                    if material == "Hoe":
+                                        Map.ExchangeToChest("Hoe", Map.Inventory.get("Hoe", 0))
                                                                                     
                         if Map.ViewingChest:
                             for i in range(25):
@@ -953,6 +1037,8 @@ async def main():
                                         Map.ExchangeToInventory("Clock", Map.ChestInventoryItems.get("Clock", 0))
                                     if material == "IronIngot":
                                         Map.ExchangeToInventory("IronIngot", Map.ChestInventoryItems.get("IronIngot", 0))
+                                    if material == "Hoe":
+                                        Map.ExchangeToInventory("Hoe", Map.ChestInventoryItems.get("Hoe", 0))
                                                     
                         if event.button == 1 and Building:
                             Map.PlaceBuild(Camera)
@@ -1093,6 +1179,9 @@ async def main():
                             Map.ViewingChest = not Map.ViewingChest
                         else:
                             Map.ViewingChest = False
+                    if event.key == pygame.K_h and not Paused :
+                        if Map.HasItem("Hoe"):
+                            Map.UseHoe(player)
                     if event.key == pygame.K_e and not Paused and not inventoryFull:
                         cow.HitCow(cows,Map)
                         if Map.HasItem("Axe"):
