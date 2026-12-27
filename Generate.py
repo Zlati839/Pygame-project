@@ -5,6 +5,8 @@ TileSize = (64 , 64)
 MiniTileSize = (4 , 4)
 class Generate():
      def __init__(self,screen):
+        self.CropPotatoDry = pygame.image.load("TileSet/CropPotatoDry.png").convert_alpha()
+        self.CropPotatoWet = pygame.image.load("TileSet/CropPotatoWet.png").convert_alpha()
         self.BedUp = pygame.image.load("TileSet/BedUp.png").convert_alpha()
         self.BedDown = pygame.image.load("TileSet/BedDown.png").convert_alpha()
         self.GuiRects = []
@@ -37,6 +39,7 @@ class Generate():
         positionx = None
         positiony = None
         # Tiles Images
+        self.PotatoGrown = pygame.image.load("TileSet/CropPotatoGrown.png").convert_alpha()
         self.Hoe = pygame.image.load("TileSet/Hoe.png").convert_alpha()
         self.Grass1 =  pygame.image.load("TileSet/Sprite-0001.png").convert_alpha()
         self.Grass2 =  pygame.image.load("TileSet/Sprite-0004.png").convert_alpha()
@@ -130,7 +133,12 @@ class Generate():
      "Axe" : pygame.image.load("TileSet/Axe.png").convert_alpha(),
      "Tourch" : pygame.image.load("TileSet/Tourch.png").convert_alpha(),
      "Iron" : pygame.image.load("TileSet/IronIngot.png").convert_alpha(),
-     "Hoe" : pygame.image.load("TileSet/Hoe.png").convert_alpha()
+     "Hoe" : pygame.image.load("TileSet/Hoe.png").convert_alpha(),
+     "PotatoSeeds" : pygame.image.load("TileSet/PotatoSeeds.png").convert_alpha(),
+     "Meat" :pygame.image.load("TileSet/RawMeat.png").convert_alpha(),
+     "CookedMeat" :pygame.image.load("TileSet/CookedMeat.png").convert_alpha(),
+     "Potato": pygame.image.load("TileSet/Potato.png").convert_alpha(),
+     "Bucket" :pygame.image.load("TileSet/BucketEmpty.png").convert_alpha()
      }
         self.WallHitboxes = {wall_id: image.get_bounding_rect()for wall_id, image in {**self.WallImages, **self.WallImagesStone}.items()}
         self.MiniMapList = []
@@ -314,17 +322,22 @@ class Generate():
 
      def AddItemToChest(self, item, amount=1):
             self.ChestInventoryItems[item] = self.ChestInventoryItems.get(item, 0) + amount
+     
      def AddItemToFurnaceMat(self, item, amount=1):
                  self.FurnaceMaterial[item] = self.FurnaceMaterial.get(item, 0) + amount
+     
      def AddItemToFurnaceFuel(self, item, amount=1):
                       self.FurnaceFuel[item] = self.FurnaceFuel.get(item, 0) + amount
+     
      def AddItemToFurnaceResult(self, item, amount=1):
             self.FurnaceProduct[item] = self.FurnaceProduct.get(item, 0) + amount
 
      def HasItem(self, item, amount=1):
             return self.Inventory.get(item, 0) >= amount
+     
      def HasFuel(self, item, amount=1):
                  return self.FurnaceFuel.get(item, 0) >= amount
+     
      def HasMaterial(self, item, amount=1):
                       return self.FurnaceMaterial.get(item, 0) >= amount
 
@@ -345,7 +358,6 @@ class Generate():
                    if amount > 0 and self.RemoveItem(item, amount):
                       self.AddItemToFurnaceFuel(item, amount)
 
-
      def ExchangeToInventoryMat(self, item, amount=1):
                    if amount > 0 and self.RemoveMaterial(item, amount):
                       self.AddItem(item, amount)
@@ -357,9 +369,7 @@ class Generate():
      def ExchangeToInventoryProduct(self, item, amount=1):
                              if amount > 0 and self.RemoveProduct(item, amount):
                                 self.AddItem(item, amount)
-    
-     
-          
+            
      def RemoveItem(self, item, amount=1):
       if self.Inventory.get(item, 0) >= amount:
         self.Inventory[item] -= amount
@@ -418,6 +428,12 @@ class Generate():
                           CurrentImage = self.CropDry
                       if q == -11:
                            CurrentImage = self.CropWet
+                      if q == -12:
+                            CurrentImage = self.CropPotatoDry
+                      if q == -13:
+                            CurrentImage = self.CropPotatoWet
+                      if q == -14:
+                            CurrentImage = self.PotatoGrown
                       if q == 0 :
                           CurrentImage = self.Grass1
                       if q == 1 :
@@ -818,6 +834,8 @@ class Generate():
                 self.CloseTOCrafting = False
                 self.NearChest = False
                 self.ViewingChest = False
+                self.CloseTOFarmerBench = False  
+                self.NearBed = False 
     
      def GrowNow(self):
          for y, row in enumerate(self.TileList):
@@ -854,12 +872,14 @@ class Generate():
                         if quing == 1:
                             if self.TileList[y][x] in (0 , 1 , 2 ,3):
                                 self.TileList[y][x] = 7
+                    
                     if tile == 5:
                         Chance = rng.randint(1, 4)
                         if Chance == 2:
                             self.TreesHealth[(x, y)] = self.health
                             self.TileList[y][x] = 10
                             self.TileList[y - 1][x] = 11
+                    
                     if tile == 100:
                         Chance = rng.randint(1, 45)
                         if Chance == 2:
@@ -869,6 +889,8 @@ class Generate():
                             if ChanceIRON == 2:
                                 self.TileListLayer2[y][x] = 103
                                 self.StoneHealth[(x,y)] = self.health
+                    if tile == -13 :
+                         self.TileList[y][x] = -14
                                                       
      def CutDown(self):
             for y, row in enumerate(self.TileList):
@@ -1445,6 +1467,10 @@ class Generate():
                     self.AddItemToFurnaceResult("CookedMeat", 1 )
                     self.RemoveFuel("Wood")
                     self.RemoveMaterial("Meat")
+                if self.HasMaterial("Potato"):
+                    self.AddItemToFurnaceResult("BackedPotato", 1 )
+                    self.RemoveFuel("Wood")
+                    self.RemoveMaterial("Potato")
 
      def SpillWater(self, player):   
           StartX = int(player.pos.x // 64)
@@ -1456,11 +1482,15 @@ class Generate():
             for x in range(StartX, Xother + 1):
                 self.positionx = x
                 self.positiony = y
+                if self.TileList[y][x] == -14:
+                     pass
                 if self.TileList[y][x] == -10 or self.TileList[y][x] == -11 :
                     self.TileList[y][x] = -11
+                elif self.TileList[y][x] == -12 or self.TileList[y][x] == -13:
+                    self.TileList[y][x] = -13 
                 else:
                     self.TileList[y][x] = -1
-
+               
      def UseHoe(self,player):
           StartX = int(player.pos.x // 64)
           Xother = int((player.pos.x + player.width - 1) // 64)
@@ -1471,4 +1501,36 @@ class Generate():
              for x in range(StartX, Xother + 1):
                 self.positionx = x
                 self.positiony = y
-                self.TileList[y][x] = -10             
+                self.TileList[y][x] = -10  
+    
+     def PlantPotato(self,player):
+               StartX = int(player.pos.x // 64)
+               Xother = int((player.pos.x + player.width - 1) // 64)
+               StartY = int(player.pos.y // 64)
+               Yother = int((player.pos.y + player.height - 1) // 64)
+               PlayerRect = pygame.Rect(player.pos.x, player.pos.y, player.width, player.height)
+               for y in range(StartY, Yother + 1):
+                  for x in range(StartX, Xother + 1):
+                     self.positionx = x
+                     self.positiony = y
+                     if self.TileList[y][x] == -10 : 
+                        self.TileList[y][x] = -12 
+                        self.RemoveItem("PotatoSeeds" , 1)
+                     if self.TileList[y][x] == -11 : 
+                        self.TileList[y][x] = -13   
+                        self.RemoveItem("PotatoSeeds" , 1)
+     
+     def GatherPotato(self,player):
+                    StartX = int(player.pos.x // 64)
+                    Xother = int((player.pos.x + player.width - 1) // 64)
+                    StartY = int(player.pos.y // 64)
+                    Yother = int((player.pos.y + player.height - 1) // 64)
+                    PlayerRect = pygame.Rect(player.pos.x, player.pos.y, player.width, player.height)
+                    for y in range(StartY, Yother + 1):
+                       for x in range(StartX, Xother + 1):
+                          self.positionx = x
+                          self.positiony = y
+                          if self.TileList[y][x] == -14 : 
+                             self.TileList[y][x] = -10   
+                             que  = rng.randint(1, 4)
+                             self.AddItem("Potato" , que)          
