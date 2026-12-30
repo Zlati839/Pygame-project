@@ -1,8 +1,12 @@
-#Main issues 
+#Main issues
+
 #enemies 
 
-#Make Pigs that eat ungathered crops
-#Make Cows eat grass
+#Add an actual player sprite 
+
+#Add hay which can be made into papper or bread
+#Make a Map item ! 
+
 import pygame
 from sys import exit
 import math
@@ -113,7 +117,7 @@ class Player():
         self.pos.y += self.velocity_y * dt
         self.pos.x = max(0, min(self.pos.x, Map.Map_Width - self.width))
         self.pos.y = max(0, min(self.pos.y, Map.Map_Height - self.height))    
-        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron","Bed","FarmBench"):
+        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron","Bed","FarmBench","Furnace"):
             if Map.CheckTile(player) == "Camp":
                 health_bar.TakeDamage(10)
             self.pos = old_pos
@@ -143,10 +147,14 @@ class Player():
 class Inventory():
      def __init__(self ):
         #Images 
+        self.Bread = pygame.image.load("TileSet/Bread.png").convert_alpha()
+        self.Hay = pygame.image.load("TileSet/Hay.png").convert_alpha()
         self.Pork = pygame.image.load("TileSet/Pork.png").convert_alpha()
+        self.CookedPork = pygame.image.load("TileSet/CookedPork.png").convert_alpha()
         self.BackedPotato = pygame.image.load("TileSet/BackedPotato.png").convert_alpha()
         self.Potato = pygame.image.load("TileSet/Potato.png").convert_alpha()
         self.PotatoSeeds = pygame.image.load("TileSet/PotatoSeeds.png").convert_alpha()
+        self.HaySeeds = pygame.image.load("TileSet/HaySeeds.png").convert_alpha()
         self.Hoe = pygame.image.load("TileSet/Hoe.png").convert_alpha()
         self.CraftButtonFarmer = pygame.image.load("TileSet/CraftButtonFarmer.png").convert_alpha()
         self.FarmerBg = pygame.image.load("TileSet/FarmerBenchBg.png").convert_alpha()
@@ -364,6 +372,22 @@ class Inventory():
                     draw_text(f"{Map.Inventory.get('BackedPotato', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.blit(self.BackedPotato, (10, 10))
+                elif items[i][0] == "CookedPork":
+                    draw_text(f"{Map.Inventory.get('CookedPork', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.CookedPork, (10, 10))
+                elif items[i][0] == "HaySeeds":
+                    draw_text(f"{Map.Inventory.get('HaySeeds', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.HaySeeds, (10, 10))
+                elif items[i][0] == "Hay":
+                    draw_text(f"{Map.Inventory.get('Hay', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Hay, (10, 10))
+                elif items[i][0] == "Bread":
+                    draw_text(f"{Map.Inventory.get('Bread', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Bread, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -501,10 +525,18 @@ class Inventory():
             if material == "Potato":
                  draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceMaterial)
                  self.FurnaceMaterial.blit(self.Potato, (10, 10))
+            if material == "Pork":
+                 draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceMaterial)
+                 self.FurnaceMaterial.blit(self.Pork, (10, 10))
+            if material == "Hay":
+                 draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceMaterial)
+                 self.FurnaceMaterial.blit(self.Hay, (10, 10))
+         
          for material, amount in Map.FurnaceFuel.items():
             if material == "Wood":
                 draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceFuel)
                 self.FurnaceFuel.blit(self.Wood, (10, 10))
+         
          for material, amount in Map.FurnaceProduct.items():
             if material == "IronIngot":
                 draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceProduct)
@@ -515,6 +547,12 @@ class Inventory():
             if material == "BackedPotato":
                 draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceProduct)
                 self.FurnaceProduct.blit(self.BackedPotato, (10, 10))
+            if material == "CookedPork":
+                draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceProduct)
+                self.FurnaceProduct.blit(self.CookedPork, (10, 10))
+            if material == "Bread":
+                draw_text(f"{amount}", tutorial_font, (0, 0, 0), 2, 2, self.FurnaceProduct)
+                self.FurnaceProduct.blit(self.Bread, (10, 10))
          screen.blit(self.FurnaceBase , (self.FurnaceX , self.FurnaceY))
          screen.blit(self.FurnaceMaterial, self.FurnaceMaterialRect)
          screen.blit(self.FurnaceFuel, self.FurnaceFuelRect)
@@ -525,50 +563,62 @@ class Inventory():
          self.DisplaySlotIronFarm.fill((0,0,0,0))
          self.DisplaySlotSeedFarm.fill((0,0,0,0))
          self.DisplaySlotWoodFarm.fill((0,0,0,0))
+         
          recipe = Map.CurrentRecipieFarm
+         
          screen.blit(self.FarmerBg, (self.FarmerX, self.FarmerY))
          screen.blit(self.CraftButton, self.CraftButtonFarmRect)
+         
          wood_required = recipe.get("Wood", 0)
          Iron_required = recipe.get("IronIngot", 0)
          Seeds_required = recipe.get("seed", 0)
+         
          matXWood = self.DisplaySlotWoodFarm.get_width()/2 - self.Wood.get_width()
          numbermatWoodX = matXWood + matXWood + matXWood /1.3
+         
          currentColorWood = (255, 255, 255)
          currentColorSteel = (255, 255, 255)
          currentColorSeed = (255, 255, 255)
+         
          if Map.recipieFarmId == 1 :
             self.DisplaySlotIronFarm.blit(self.IronBar,(matXWood,0)) 
             self.DisplaySlotWoodFarm.blit(self.Wood,(matXWood,0))
-         elif Map.recipieFarmId == 2:
-             self.DisplaySlotSeedFarm.blit(self.PotatoSeeds,(matXWood,0)) 
+         elif Map.recipieFarmId == 2 or Map.recipieFarmId == 3 :
+             self.DisplaySlotSeedFarm.blit(self.Seeds,(matXWood,0)) 
+        
          if Map.recipieFarmId == 1:
                 self.CraftThingFarmer.blit(self.Hoe,(0,0))
          elif Map.recipieFarmId == 2:   
                 self.CraftThingFarmer.blit(self.PotatoSeeds,(0,0))
          elif Map.recipieFarmId == 3:
-                self.CraftThingFarmer.blit(self.Hoe,(0,0))
+                self.CraftThingFarmer.blit(self.HaySeeds,(0,0))
          elif Map.recipieFarmId == 4:
                 self.CraftThingFarmer.blit(self.Hoe,(0,0))
          elif Map.recipieFarmId == 5:
                 self.CraftThingFarmer.blit(self.Hoe,(0,0))
+         
          if Map.Inventory.get('Wood', 0) >= wood_required:
              currentColorWood = (0, 255, 0) 
          if Map.Inventory.get('IronIngot', 0) >= Iron_required:
              currentColorSteel = (0, 255, 0)
          if Map.Inventory.get('seed', 0) >= Seeds_required:
              currentColorSeed = (0, 255, 0)
+         
          if recipe:
              if Map.recipieFarmId == 1 :
                 draw_text(f"{Map.Inventory.get('Wood', 0)}/{wood_required}",tutorial_font,currentColorWood,numbermatWoodX , self.DisplaySlotWood.get_height()/3 ,self.DisplaySlotWoodFarm)
                 draw_text(f"{Map.Inventory.get('IronIngot', 0)}/{Iron_required}",tutorial_font,currentColorSteel,numbermatWoodX , self.DisplaySlotWood.get_height()/3,self.DisplaySlotIronFarm)
-             elif  Map.recipieFarmId == 2 :    
+             elif  Map.recipieFarmId == 2 or Map.recipieFarmId == 3 :    
                  draw_text(f"{Map.Inventory.get('seed', 0)}/{Seeds_required}",tutorial_font,currentColorSeed,numbermatWoodX , self.DisplaySlotWood.get_height()/3,self.DisplaySlotSeedFarm)
+         
          for i in range(5):
              currentImage = None
              if i == 0 :
                 currentImage = self.Hoe
              if i == 1 :
-                 currentImage = self.PotatoSeeds    
+                 currentImage = self.PotatoSeeds
+             if i == 2 :
+                 currentImage = self.HaySeeds    
              slot = getattr(self, f"FarmSlot{i+1}")
              x = self.FarmX + 1
              y = self.FarmY + i * (slot.get_height() + 10)
@@ -577,11 +627,12 @@ class Inventory():
              if currentImage != None :
                 slot.blit(currentImage , (10,10))
              screen.blit(slot, ( x  , y))
+         
          screen.blit(self.CraftThingFarmer, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 0.85 ,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 2  ))
          screen.blit(self.DisplaySlotWoodFarm, (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.5))
          screen.blit(self.DisplaySlotIronFarm, (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.1 ))
          screen.blit(self.DisplaySlotSeedFarm, (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.5))
-     2000
+
      def CraftFarm(self):
              recipe = Map.CurrentRecipieFarm
              wood_required = recipe.get("Wood", 0)
@@ -594,7 +645,10 @@ class Inventory():
                      Map.RemoveItem("IronIngot",10)
                  if Map.recipieFarmId == 2 :
                      Map.AddItem("PotatoSeeds")
-                     Map.RemoveItem("seed",2)             
+                     Map.RemoveItem("seed",2)    
+                 if Map.recipieFarmId == 3:
+                     Map.AddItem("HaySeeds")
+                     Map.RemoveItem("seed",2)         
 
             
 
@@ -707,6 +761,7 @@ class Mains():
 Wilderness = World()
 Menus = Mains()
 gui_rects = [inventory.rectBackPack,inventory.rectBuilding,inventory.rectInvetory,inventory.rectGui,Wilderness.rectBook]
+
 class Slider():
     def __init__(self , pos:  tuple , size:tuple , initial_value : float , min: int , max: int ):
         self.pos = pos 
@@ -855,12 +910,11 @@ def GeneratePigs():
         if sec >= LastTriggered:
             LastTriggered = sec + 30
             for i in range(rng.randint(1, 7)):
-                newPig = Pigs(ScreenWidth, ScreenHeight)
+                newPig = Pigs()
                 newPig.Respawn(Map)
                 pigs.append(newPig)
                 newPig.pos.x = max(0, min(newPig.pos.x, Map.Map_Width - newPig.width))
                 newPig.pos.y = max(0, min(newPig.pos.y, Map.Map_Height - newPig.height))
-                cows.append(newPig)
 
 
 health_bar = Health( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 15 , ScreenHeight / 30, ScreenWidth / 5, 100)     
@@ -902,11 +956,13 @@ async def main():
                     cow.CowUpdate(Map, player.pos)
             for cow in cows:
                 cow.DrawCow(screen, Camera)
-
+            if not Paused and not Lost:
+                if len(pigs) < 15:
+                    GeneratePigs()
+                for pig in pigs:
+                    pig.UpdatePigs(Map,player.pos)
             for pig in pigs:
-                pig.DrawPig(screen, Camera)
-            for pig in pigs:
-                pig.UpdatePigs(Map,player.pos)    
+                    pig.DrawPig(screen, Camera)    
             if health_bar.Visible :
                 screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
             Map.LoadLayer3(Camera, screen)
@@ -915,11 +971,11 @@ async def main():
                     Map.draw_CurrentSelected(screen , (255,255,255) , Camera)
                     draw_text(f"Building", MASSIVE_font, (255,255,255), ScreenWidth / 2.3, 20, screen)
             inventory.DragForward(inventory.rectBackPack , inventory.Limit , 0 , inventory.LimitBuild)
-            screen.blit(inventory.Inventory , inventory.rectInvetory)
-            screen.blit(inventory.BuildGui, inventory.rectGui)
             if not Paused and not Lost:
                 Wilderness.DaytimeThing()
                 Map.DrawLight(screen, 150, Camera, Wilderness.DaytimeState,player,HasTourch)
+            screen.blit(inventory.Inventory , inventory.rectInvetory)
+            screen.blit(inventory.BuildGui, inventory.rectGui)
             inventory.UpdateInventory()
             inventory.DebugInventoryPositions()
             inventory.DebugBuildPositions()
@@ -1013,6 +1069,8 @@ async def main():
                                     Map.recipieFarmId = 1
                                 if i == 1 :
                                      Map.recipieFarmId = 2
+                                if i == 2 :
+                                     Map.recipieFarmId = 3
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     #============
                     if event.button == 1:
@@ -1038,6 +1096,10 @@ async def main():
                                         Map.ExchangeToFurnaceMat("Meat", Map.Inventory.get("Meat", 0))
                                     if material == "Potato":
                                         Map.ExchangeToFurnaceMat("Potato", Map.Inventory.get("Potato", 0))
+                                    if material == "Pork":
+                                        Map.ExchangeToFurnaceMat("Pork", Map.Inventory.get("Pork", 0))
+                                    if material == "Hay":
+                                        Map.ExchangeToFurnaceMat("Hay", Map.Inventory.get("Hay", 0))
                                     if material == "Wood":
                                         Map.ExchangeToFurnaceFuel("Wood", Map.Inventory.get("Wood", 0))     
                         if Map.ViewingChest:
@@ -1078,6 +1140,16 @@ async def main():
                                         Map.ExchangeToChest("Potato", Map.Inventory.get("Potato", 0))
                                     if material == "Bucket":
                                         Map.ExchangeToChest("Bucket", Map.Inventory.get("Bucket", 0))
+                                    if material == "Pork":
+                                        Map.ExchangeToChest("Pork", Map.Inventory.get("Pork", 0))
+                                    if material == "CookedPork":
+                                        Map.ExchangeToChest("CookedPork", Map.Inventory.get("CookedPork", 0))
+                                    if material == "HaySeeds":
+                                        Map.ExchangeToChest("HaySeeds", Map.Inventory.get("HaySeeds", 0))
+                                    if material == "Hay":
+                                        Map.ExchangeToChest("Hay", Map.Inventory.get("Hay", 0))
+                                    if material == "Bread":
+                                        Map.ExchangeToChest("Bread", Map.Inventory.get("Bread", 0))
                                                                                     
                         if Map.ViewingChest:
                             for i in range(25):
@@ -1115,6 +1187,16 @@ async def main():
                                         Map.ExchangeToInventory("Potato", Map.ChestInventoryItems.get("Potato", 0))
                                     if material == "Bucket":
                                         Map.ExchangeToInventory("Bucket", Map.ChestInventoryItems.get("Bucket", 0))
+                                    if material == "Pork":
+                                        Map.ExchangeToInventory("Pork" , Map.ChestInventoryItems.get("Pork", 0))
+                                    if material == "CookedPork":
+                                        Map.ExchangeToInventory("CookedPork" , Map.ChestInventoryItems.get("CookedPork", 0))
+                                    if material == "HaySeeds":
+                                        Map.ExchangeToInventory("HaySeeds" , Map.ChestInventoryItems.get("HaySeeds", 0))
+                                    if material == "Hay":
+                                        Map.ExchangeToInventory("Hay" , Map.ChestInventoryItems.get("Hay", 0))
+                                    if material == "Bread":
+                                        Map.ExchangeToInventory("Bread" , Map.ChestInventoryItems.get("Bread", 0))
                                                     
                         if event.button == 1 and Building:
                             Map.PlaceBuild(Camera)
@@ -1177,11 +1259,39 @@ async def main():
                                     hunger_bar.Hunger += 20
                                     if hunger_bar.Hunger > 100:
                                         hunger_bar.Hunger = 100
+                                if material == "Meat":
+                                    Map.RemoveItem("Meat" , 1)
+                                    hunger_bar.Hunger -= 5
+                                    health_bar.hp -= 10
+                                    if hunger_bar.Hunger < 0:
+                                        hunger_bar.Hunger = 0
                                 if material == "BackedPotato":
                                     Map.RemoveItem("BackedPotato" , 1)
                                     hunger_bar.Hunger += 10
                                     if hunger_bar.Hunger > 100:
                                         hunger_bar.Hunger = 100
+                                if material == "Potato":
+                                    Map.RemoveItem("Potato" , 1)
+                                    hunger_bar.Hunger -= 5
+                                    health_bar.hp -= 10
+                                    if hunger_bar.Hunger < 0:
+                                        hunger_bar.Hunger = 0
+                                if material == "CookedPork":
+                                        Map.RemoveItem("CookedPork" , 1)
+                                        hunger_bar.Hunger += 30
+                                        if hunger_bar.Hunger > 100:
+                                            hunger_bar.Hunger = 100
+                                if material == "Bread":
+                                        Map.RemoveItem("Bread" , 1)
+                                        hunger_bar.Hunger += 50
+                                        if hunger_bar.Hunger > 100:
+                                            hunger_bar.Hunger = 100
+                                if material == "Pork":
+                                    Map.RemoveItem("Pork" , 1)
+                                    hunger_bar.Hunger -= 5
+                                    health_bar.hp -= 10
+                                    if hunger_bar.Hunger < 0:
+                                        hunger_bar.Hunger = 0
                 #======================================    
                 if event.type == pygame.QUIT:
                     Game = False
@@ -1214,7 +1324,7 @@ async def main():
                             Wilderness.CurrentPage -= 1 
                     if event.key == pygame.K_0 and not Building and not Paused:
                         Map.GrowAll()
-                        Map.AddItem("Tourch")
+                        Map.AddItem("Hoe")
                         Map.AddItem("Pickaxe")
                         Map.AddItem("Axe")
                         Map.AddItem("IronIngot" , 50)
@@ -1275,6 +1385,8 @@ async def main():
                         Map.GatherPotato(player)
                         if Map.HasItem("PotatoSeeds"):
                             Map.PlantPotato(player)
+                    if event.key == pygame.K_t and not Building and not Paused:
+                            Map.PlantHay(player)
                     if event.key == pygame.K_r and not Building and not Paused:
                         Map.Plant(player)
                     if event.key == pygame.K_r and Building and Map.CurrentBuild == 15 or event.key == pygame.K_r and Building and Map.CurrentBuild == 19 or event.key == pygame.K_r and Building and Map.CurrentBuild == 32 or event.key == pygame.K_r and Building and Map.CurrentBuild == 33 :

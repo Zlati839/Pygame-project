@@ -32,6 +32,7 @@ class Cow() :
          rotated = pygame.transform.rotate(self.image, self.angle)
          center = (self.pos.x + CowSize[0]/2 - camera.offset.x, self.pos.y + CowSize[1]/2 - camera.offset.y)
          screen.blit(rotated, rotated.get_rect(center = center))
+    
     def Move(self,Map):
         if self.Standstill:
             return
@@ -60,26 +61,32 @@ class Cow() :
             self.pos.y += self.y
             self.angle = math.degrees(math.atan2(-self.x, -self.y))
         if self.pos.x == self.WantedPosx and self.pos.y == self.WantedPosy:
-            chance = rng.randint(0,2)
+            chance = rng.randint(0,5)
             if chance == 1 :
                 self.Reached = False
             else :
                 self.Standstill = True
                 self.StandUntil = pygame.time.get_ticks() + 3000
-    def Stand(self):
+    
+    def Stand(self,Map):
         if self.Standstill and pygame.time.get_ticks() >= self.StandUntil:
+            chance = rng.randint(0,10)
+            if chance == 1 :
+                self.EatGrass(Map)
             self.Standstill = False
             self.Reached = False
+    
     def CowUpdate(self, Map , Pos):
         self.CheckClose(Pos)
         old_pos = self.pos.copy()
         self.Move(Map)
-        self.Stand()
+        self.Stand(Map)
         if Map.CheckCowTile(self,self.WantedPosx , self.WantedPosy):
             self.pos = old_pos
             self.Standstill = False
             self.Reached = False
         self.rect.topleft = self.pos 
+    
     def Respawn(self, Map):
      while True:
         self.pos = pygame.math.Vector2(rng.randint(0,63) * 64, rng.randint(0,63) * 64)
@@ -87,6 +94,7 @@ class Cow() :
             break
      self.Reached = False
      self.Standstill = False
+    
     def CheckClose(self,Pos):
         pos = Pos
         dist = pos.distance_squared_to(self.pos)
@@ -97,6 +105,7 @@ class Cow() :
                 self.image = self.imageHighLight
         else :
             self.image = self.Baseimage
+    
     def HitCow(self, cows, Map):
         for cow in cows[:]:
             if cow.image == cow.imageHighLight:
@@ -106,6 +115,14 @@ class Cow() :
             if cow.health <= 0:
                 cows.remove(cow)
                 Map.AddItem("Meat", rng.randint(1, 3))
+
+    def EatGrass(self,Map):
+        tx = int((self.pos.x + self.width / 2) // 64)
+        ty = int((self.pos.y + self.height / 2) // 64)
+        tx = max(0, min(Map.Width - 1, tx))
+        ty = max(0, min(Map.Height - 1, ty))
+        if Map.TileList[ty][tx] in (0, 1, 2, 3):
+            Map.TileList[ty][tx] = -20
 
 class Pigs():
     def __init__(self):

@@ -5,8 +5,12 @@ TileSize = (64 , 64)
 MiniTileSize = (4 , 4)
 class Generate():
      def __init__(self,screen):
+        self.CropHayDry = pygame.image.load("TileSet/CropHayDry.png").convert_alpha()
+        self.CropHayWet = pygame.image.load("TileSet/CropHayWet.png").convert_alpha()
+        self.HayGrown = pygame.image.load("TileSet/CropHayGrown.png").convert_alpha()
         self.CropPotatoDry = pygame.image.load("TileSet/CropPotatoDry.png").convert_alpha()
         self.CropPotatoWet = pygame.image.load("TileSet/CropPotatoWet.png").convert_alpha()
+        self.PotatoGrown = pygame.image.load("TileSet/CropPotatoGrown.png").convert_alpha()
         self.BedUp = pygame.image.load("TileSet/BedUp.png").convert_alpha()
         self.BedDown = pygame.image.load("TileSet/BedDown.png").convert_alpha()
         self.GuiRects = []
@@ -138,7 +142,12 @@ class Generate():
      "Meat" :pygame.image.load("TileSet/RawMeat.png").convert_alpha(),
      "CookedMeat" :pygame.image.load("TileSet/CookedMeat.png").convert_alpha(),
      "Potato": pygame.image.load("TileSet/Potato.png").convert_alpha(),
-     "Bucket" :pygame.image.load("TileSet/BucketEmpty.png").convert_alpha()
+     "Bucket" :pygame.image.load("TileSet/BucketEmpty.png").convert_alpha(),
+      "Pork" : pygame.image.load("TileSet/Pork.png").convert_alpha(),
+     "CookedPork" :pygame.image.load("TileSet/CookedPork.png").convert_alpha(),
+     "Hay" : pygame.image.load("TileSet/Hay.png").convert_alpha(),
+     "HaySeeds" : pygame.image.load("TileSet/HaySeeds.png").convert_alpha(),
+     "Bread" :pygame.image.load("TileSet/Bread.png").convert_alpha()     
      }
         self.WallHitboxes = {wall_id: image.get_bounding_rect()for wall_id, image in {**self.WallImages, **self.WallImagesStone}.items()}
         self.MiniMapList = []
@@ -174,6 +183,8 @@ class Generate():
         self.MiniCow = pygame.image.load("TileSet/MiniMap/MiniCow.png")
         self.MiniPig = pygame.image.load("TileSet/MiniMap/Pig.png")
 
+        self.Dirt = pygame.image.load("TileSet/Dirt.png")
+
         self.BedDownLight = pygame.image.load("TileSet/BedDownSelected.png").convert_alpha()
         self.BedUpLight = pygame.image.load("TileSet/BedUpSelected.png").convert_alpha()
         
@@ -206,7 +217,8 @@ class Generate():
         self.FurnaceProduct = {}
 
         self.Recipes = {"Pickaxe": {"Wood": 25,"Stone": 30}, "Axe": {"Wood": 25,"Stone": 25} , "Tourch": {"Wood": 10 , "Stone": 3} , "Clock" : {"IronIngot": 20} , "Bucket" : {"IronIngot" : 30 , "Stone" : 10}}
-        self.FarmRecipes = {"Hoe": {"Wood": 20,"IronIngot": 10},"PotatoSeeds" : {"seed" : 2 }}
+        self.FarmRecipes = {"Hoe": {"Wood": 20,"IronIngot": 10},"PotatoSeeds" : {"seed" : 2 } , "HaySeeds" : {"seed" : 2}}
+
      def Regenerate(self):
          self.widthStoneTile = rng.randint(20, 40)
          self.heightStoneTile = rng.randint(20, 40)
@@ -423,6 +435,8 @@ class Generate():
                       if x < x0 or x >= x1:                            
                         CurrentTile[0] += 64                        
                         continue
+                      if q == -20 :
+                           CurrentImage = self.Dirt
                       if q == -1 :
                           CurrentImage = self.Water
                       if q == -10:
@@ -435,6 +449,12 @@ class Generate():
                             CurrentImage = self.CropPotatoWet
                       if q == -14:
                             CurrentImage = self.PotatoGrown
+                      if q == -15:
+                           CurrentImage = self.CropHayDry
+                      if q == -16:
+                            CurrentImage = self.CropHayWet
+                      if q == -17:
+                            CurrentImage = self.HayGrown
                       if q == 0 :
                           CurrentImage = self.Grass1
                       if q == 1 :
@@ -563,6 +583,8 @@ class Generate():
                      return "Bed"
                 if self.TileListLayer2[y][x] == 60 or self.TileListLayer2[y][x] == 61:
                      return "FarmBench"
+                if self.TileListLayer2[y][x] == 45 or self.TileListLayer2[y][x] == 46:
+                     return "Furnace"
                 else:
                     self.Inside = False
                     
@@ -756,6 +778,7 @@ class Generate():
                     self.NearChest = False
                     self.NearBed = False
                     self.ViewingChest = False
+                    self.CloseTOFurnace = False
                 elif Chest:
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
@@ -764,6 +787,7 @@ class Generate():
                     self.TileListLayer2[y][x] = 41
                     self.NearChest = True
                     self.NearBed = False
+                    self.CloseTOFurnace = False
                 elif Stick:
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
@@ -773,6 +797,7 @@ class Generate():
                     self.NearChest = False
                     self.ViewingChest = False
                     self.NearBed = False
+                    self.CloseTOFurnace = False
                 elif cobble :
                     self.CloseTOFurnace = False
                     self.CloseTOCrafting = False
@@ -782,6 +807,7 @@ class Generate():
                     self.NearChest = False
                     self.ViewingChest = False
                     self.NearBed = False
+                    self.CloseTOFurnace = False
                 elif Table :
                     self.CloseTOFurnace = False
                     self.CloseTOFarmerBench = False 
@@ -790,6 +816,7 @@ class Generate():
                     self.NearChest = False
                     self.ViewingChest = False
                     self.NearBed = False
+                    self.CloseTOFurnace = False
                 elif Iron :
                     self.CloseTOFurnace = False
                     self.CloseTOFarmerBench = False 
@@ -798,6 +825,7 @@ class Generate():
                     self.NearChest = False
                     self.ViewingChest = False
                     self.NearBed = False
+                    self.CloseTOFurnace = False
                 elif Furnace:
                     x, y = closest
                     self.CloseTOFarmerBench = False 
@@ -813,6 +841,7 @@ class Generate():
                     self.NearChest = False
                     self.ViewingChest = False
                     self.NearBed = True
+                    self.CloseTOFurnace = False
                 elif FarmBench:
                     self.CloseTOFarmerBench = True
                     x, y = closest
@@ -820,6 +849,7 @@ class Generate():
                     self.NearChest = False
                     self.ViewingChest = False
                     self.NearBed = False
+                    self.CloseTOFurnace = False
                 else:
                     self.CloseTOFarmerBench = False 
                     self.NearBed = False
@@ -881,6 +911,9 @@ class Generate():
                             self.TileList[y][x] = 10
                             self.TileList[y - 1][x] = 11
                     
+                    if tile == -20:
+                         self.TileList[y][x] = 1
+                    
                     if tile == 100:
                         Chance = rng.randint(1, 45)
                         if Chance == 2:
@@ -890,8 +923,12 @@ class Generate():
                             if ChanceIRON == 2:
                                 self.TileListLayer2[y][x] = 103
                                 self.StoneHealth[(x,y)] = self.health
+                   
                     if tile == -13 :
                          self.TileList[y][x] = -14
+
+                    if tile == -16 :
+                        self.TileList[y][x] = -17
                                                       
      def CutDown(self):
             for y, row in enumerate(self.TileList):
@@ -1014,11 +1051,11 @@ class Generate():
                  return  
              if not self.HasItem("Stone" , 10):
                  return
-        #if self.CurrentBuild == 60 :
-                     #if not self.HasItem("Wood", 15):
-                         #return
-                     #if not self.HasItem("Stone", 1):
-                         #return
+         if self.CurrentBuild == 60 :
+                     if not self.HasItem("Wood", 15):
+                         return
+                     if not self.HasItem("Stone", 1):
+                         return
                      #if not self.HasItem("seed", 1):
                          #return
          mouseX, mouseY = pygame.mouse.get_pos()
@@ -1030,31 +1067,47 @@ class Generate():
             self.TileList[tileY][tileX] = self.CurrentBuild
          elif self.CurrentBuild == 15:
                 self.TileListLayer2[tileY][tileX] = 15 + self.WallRotation // 90
+         
          elif self.CurrentBuild == 19:
                 if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 23 , 24 , 25, 26):
                       self.TileListLayer2[tileY][tileX] = 19 + self.WallRotation // 90
+                else: 
+                    return
          elif self.CurrentBuild == 30:
                 if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30 or self.TileListLayer3[tileY-1][tileX] == 34 or self.TileListLayer3[tileY+1][tileX] == 34 or self.TileListLayer3[tileY][tileX -1] == 34 or self.TileListLayer3[tileY][tileX + 1] == 34:
                     self.TileListLayer3[tileY][tileX] = 30
+                else: 
+                    return
          elif self.CurrentBuild == 31:
              self.TileList[tileY][tileX] = 31
          elif self.CurrentBuild == 32:
                 self.TileListLayer2[tileY][tileX] = 23 + self.WallRotation // 90
+        
          elif self.CurrentBuild == 33:
                 if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 23 , 24 , 25, 26):
                     self.TileListLayer2[tileY][tileX] = 27 + self.WallRotation // 90
+                else: 
+                    return
          elif self.CurrentBuild == 34:
              if self.TileListLayer2[tileY-1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26 ) or self.TileListLayer2[tileY+1][tileX] in (15,16,17,18 , 19,20 ,21 ,22, 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX -1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer2[tileY][tileX + 1] in (15,16,17,18 , 19,20 ,21 ,22 , 23 , 24 , 25, 26) or self.TileListLayer3[tileY-1][tileX] == 30 or self.TileListLayer3[tileY+1][tileX] == 30 or self.TileListLayer2[tileY][tileX -1] == 30 or self.TileListLayer2[tileY][tileX + 1] == 30 or self.TileListLayer3[tileY-1][tileX] == 34 or self.TileListLayer3[tileY+1][tileX] == 34 or self.TileListLayer3[tileY][tileX -1] == 34 or self.TileListLayer3[tileY][tileX + 1] == 34:
                  self.TileListLayer3[tileY][tileX] = 34
+             else: 
+                    return
          elif self.CurrentBuild == 40 :
              if self.TileList[tileY][tileX] ==14 or self.TileList[tileY][tileX] == 31 :
                 self.TileListLayer2[tileY][tileX] = 40
+             else: 
+                    return
          elif self.CurrentBuild == 42 :
                 if self.TileList[tileY][tileX] == 0 or self.TileList[tileY][tileX] == 1 or self.TileList[tileY][tileX] == 2 or self.TileList[tileY][tileX] == 3  or self.TileList[tileY][tileX] == 4 :
                     self.TileListLayer2[tileY][tileX] = 42
+                else: 
+                    return
          elif self.CurrentBuild == 43 :
              if self.TileList[tileY][tileX] ==14 or self.TileList[tileY][tileX] == 31 :
                  self.TileListLayer2[tileY][tileX] = 43
+             else: 
+                    return
          elif self.CurrentBuild == 44 :
                 self.TileListLayer2[tileY][tileX] = 45
          elif self.CurrentBuild == 50 :
@@ -1101,10 +1154,10 @@ class Generate():
          if self.CurrentBuild == 50:
             self.RemoveItem("Wood", 30)
             self.RemoveItem("Stone", 10)
-         #if self.CurrentBuild == 44 :
-             #self.RemoveItem("Wood", 15)
-             #self.RemoveItem("Stone", 1)
-             #self.RemoveItem("seed", 1)
+         if self.CurrentBuild == 44 :
+             self.RemoveItem("Wood", 15)
+             self.RemoveItem("Stone", 1)
+             self.RemoveItem("seed", 1)
   
      def LoadLayer2(self, camera, screen):
       x0, y0, x1, y1 = self.VisibleRange(camera, screen)
@@ -1268,7 +1321,7 @@ class Generate():
               CurrentImage = None
               for y, i in enumerate(self.MiniMapList):
                  for x, q in enumerate(i):
-                     if q == 0 :
+                     if q == 0 or q == -20 :
                          CurrentImage = self.MiniGrass1
                      if q == 1 :
                          CurrentImage = self.MiniGrass2
@@ -1423,7 +1476,7 @@ class Generate():
              elif self.recipieFarmId == 2:
                  self.CurrentRecipieFarm = self.FarmRecipes["PotatoSeeds"]
              elif self.recipieFarmId == 3:
-                 self.CurrentRecipieFarm = self.FarmRecipes["Hoe"]
+                 self.CurrentRecipieFarm = self.FarmRecipes["HaySeeds"]
              elif self.recipieFarmId == 4:
                      self.CurrentRecipieFarm = self.FarmRecipes["Hoe"]
              elif self.recipieFarmId == 5:
@@ -1481,6 +1534,15 @@ class Generate():
                     self.AddItemToFurnaceResult("BackedPotato", 1 )
                     self.RemoveFuel("Wood")
                     self.RemoveMaterial("Potato")
+                if self.HasMaterial("Pork"):
+                    self.AddItemToFurnaceResult("CookedPork", 1 )
+                    self.RemoveFuel("Wood")
+                    self.RemoveMaterial("Pork")
+                if self.HasMaterial("Hay" , 3):
+                     self.AddItemToFurnaceResult("Bread", 1 )
+                     self.RemoveFuel("Wood")
+                     self.RemoveMaterial("Hay" ,3)
+                     
 
      def SpillWater(self, player):   
           StartX = int(player.pos.x // 64)
@@ -1494,10 +1556,14 @@ class Generate():
                 self.positiony = y
                 if self.TileList[y][x] == -14:
                      pass
+                if self.TileList[y][x] == -17:
+                     pass
                 if self.TileList[y][x] == -10 or self.TileList[y][x] == -11 :
                     self.TileList[y][x] = -11
                 elif self.TileList[y][x] == -12 or self.TileList[y][x] == -13:
                     self.TileList[y][x] = -13 
+                elif self.TileList[y][x] == -15 or self.TileList[y][x] == -16:
+                    self.TileList[y][x] = -16 
                 else:
                     self.TileList[y][x] = -1
                
@@ -1511,7 +1577,7 @@ class Generate():
              for x in range(StartX, Xother + 1):
                 self.positionx = x
                 self.positiony = y
-                self.TileList[y][x] = -14  
+                self.TileList[y][x] = -17
     
      def PlantPotato(self,player):
                StartX = int(player.pos.x // 64)
@@ -1530,6 +1596,23 @@ class Generate():
                         self.TileList[y][x] = -13   
                         self.RemoveItem("PotatoSeeds" , 1)
      
+     def PlantHay(self,player):
+                    StartX = int(player.pos.x // 64)
+                    Xother = int((player.pos.x + player.width - 1) // 64)
+                    StartY = int(player.pos.y // 64)
+                    Yother = int((player.pos.y + player.height - 1) // 64)
+                    PlayerRect = pygame.Rect(player.pos.x, player.pos.y, player.width, player.height)
+                    for y in range(StartY, Yother + 1):
+                       for x in range(StartX, Xother + 1):
+                          self.positionx = x
+                          self.positiony = y
+                          if self.TileList[y][x] == -10 : 
+                             self.TileList[y][x] = -15 
+                             self.RemoveItem("HaySeeds" , 1)
+                          if self.TileList[y][x] == -11 : 
+                             self.TileList[y][x] = -16   
+                             self.RemoveItem("HaySeeds" , 1)
+     
      def GatherPotato(self,player):
                     StartX = int(player.pos.x // 64)
                     Xother = int((player.pos.x + player.width - 1) // 64)
@@ -1543,4 +1626,8 @@ class Generate():
                           if self.TileList[y][x] == -14 : 
                              self.TileList[y][x] = -10   
                              que  = rng.randint(1, 4)
-                             self.AddItem("Potato" , que)          
+                             self.AddItem("Potato" , que) 
+                          if self.TileList[y][x] == -17 : 
+                             self.TileList[y][x] = -10   
+                             que  = rng.randint(1, 4)
+                             self.AddItem("Hay" , que)          
