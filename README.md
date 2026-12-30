@@ -15,8 +15,7 @@ Kill cows and cook the meat or farm for food to not die , also dont touch the ca
 Its all random.......
 
 ## How to run
-So start the game . Run around and chop trees and Mine Stone  . And build and craft
-Yea thats all
+Go to the itch io page and run it from the website !!
 
 ## Controls 
 0 - Make all trees grow 
