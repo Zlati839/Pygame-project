@@ -1,7 +1,8 @@
 #Main issues 
 #enemies 
-#planting and growing crops
-#Make cows eat ungathered crops
+
+#Make Pigs that eat ungathered crops
+#Make Cows eat grass
 import pygame
 from sys import exit
 import math
@@ -9,6 +10,7 @@ from Generate import Generate
 import Camera as Cameraa
 import asyncio
 from Animals import Cow
+from Animals import Pigs
 import random as rng
 pygame.init()
 pygame.display.set_caption("Photo puzzel")
@@ -141,6 +143,7 @@ class Player():
 class Inventory():
      def __init__(self ):
         #Images 
+        self.Pork = pygame.image.load("TileSet/Pork.png").convert_alpha()
         self.BackedPotato = pygame.image.load("TileSet/BackedPotato.png").convert_alpha()
         self.Potato = pygame.image.load("TileSet/Potato.png").convert_alpha()
         self.PotatoSeeds = pygame.image.load("TileSet/PotatoSeeds.png").convert_alpha()
@@ -333,6 +336,10 @@ class Inventory():
                         slot.blit(self.BcuketFull, (10, 10))
                     else:
                         slot.blit(self.Bcuket, (10, 10))
+                elif items[i][0] == "Pork":
+                    draw_text(f"{Map.Inventory.get('Pork', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Pork, (10, 10))
                 elif items[i][0] == "Hoe":
                                     draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
                                     slot = getattr(self, f"InventorySlot{i+1}")
@@ -574,7 +581,7 @@ class Inventory():
          screen.blit(self.DisplaySlotWoodFarm, (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.5))
          screen.blit(self.DisplaySlotIronFarm, (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.1 ))
          screen.blit(self.DisplaySlotSeedFarm, (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.5))
-     
+     2000
      def CraftFarm(self):
              recipe = Map.CurrentRecipieFarm
              wood_required = recipe.get("Wood", 0)
@@ -594,6 +601,7 @@ class Inventory():
 player = Player(ScreenWidth/2,ScreenHeight/2)
 Map = Generate(screen)
 cows = [Cow(ScreenWidth, ScreenHeight) for i in range(5)]
+pigs = [Pigs() for i in range(5)]
 Camera = Cameraa.Camera(player)
 inventory = Inventory()
 text_font = pygame.font.SysFont("None" , 30)
@@ -840,6 +848,19 @@ def GenerateCows():
                 newCow.pos.x = max(0, min(newCow.pos.x, Map.Map_Width - newCow.width))
                 newCow.pos.y = max(0, min(newCow.pos.y, Map.Map_Height - newCow.height))
                 cows.append(newCow)
+def GeneratePigs():
+        global LastTriggered
+        Timer = pygame.time.get_ticks()
+        sec = Timer/ 1000
+        if sec >= LastTriggered:
+            LastTriggered = sec + 30
+            for i in range(rng.randint(1, 7)):
+                newPig = Pigs(ScreenWidth, ScreenHeight)
+                newPig.Respawn(Map)
+                pigs.append(newPig)
+                newPig.pos.x = max(0, min(newPig.pos.x, Map.Map_Width - newPig.width))
+                newPig.pos.y = max(0, min(newPig.pos.y, Map.Map_Height - newPig.height))
+                cows.append(newPig)
 
 
 health_bar = Health( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 15 , ScreenHeight / 30, ScreenWidth / 5, 100)     
@@ -857,7 +878,7 @@ async def main():
                 Map.PlayerCode = 1002
             else:
                 Map.PlayerCode = 1000
-            Map.ReadLayer(player, cows)# Not problem
+            Map.ReadLayer(player, cows, pigs)# Not problem
             if not Paused and not Lost:
                 screen.fill("black")
             Map.Load(screen, Camera)# Not problem
@@ -881,6 +902,11 @@ async def main():
                     cow.CowUpdate(Map, player.pos)
             for cow in cows:
                 cow.DrawCow(screen, Camera)
+
+            for pig in pigs:
+                pig.DrawPig(screen, Camera)
+            for pig in pigs:
+                pig.UpdatePigs(Map,player.pos)    
             if health_bar.Visible :
                 screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
             Map.LoadLayer3(Camera, screen)
@@ -904,7 +930,7 @@ async def main():
             if not Paused and not Lost:
                 Map.Grow()
             Map.CheckClose(player.pos)
-            Map.UpdateMinimap(screen , player,cows)
+            Map.UpdateMinimap(screen , player,cows,pigs)
             screen.blit(Wilderness.GuideBook , Wilderness.rectBook)
             if Booking :
                 Wilderness.DisplayPage()
@@ -1239,6 +1265,7 @@ async def main():
                             Map.UseHoe(player)
                     if event.key == pygame.K_e and not Paused and not inventoryFull:
                         cow.HitCow(cows,Map)
+                        pig.HitPigs(pigs, Map)
                         if Map.HasItem("Axe"):
                             Map.CutDown()
                         if Map.HasItem("Pickaxe"):

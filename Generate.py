@@ -172,6 +172,7 @@ class Generate():
         self.MiniBedDown = pygame.image.load("TileSet/MiniMap/MiniBedDown.png")
         self.MiniBedUp =pygame.image.load("TileSet/MiniMap/MiniBedUp.png")
         self.MiniCow = pygame.image.load("TileSet/MiniMap/MiniCow.png")
+        self.MiniPig = pygame.image.load("TileSet/MiniMap/Pig.png")
 
         self.BedDownLight = pygame.image.load("TileSet/BedDownSelected.png").convert_alpha()
         self.BedUpLight = pygame.image.load("TileSet/BedUpSelected.png").convert_alpha()
@@ -1224,7 +1225,7 @@ class Generate():
                         self.AddItem("Stone" , 1)
                         del self.StoneHealth[(x,y)]
 
-     def ReadLayer(self,player,cows):
+     def ReadLayer(self,player,cows,pigs):
           self.MiniMapList = [row.copy() for row in self.TileList]
           StartX = int(player.pos.x // 64)
           Xother = int((player.pos.x + player.width - 1) // 64)
@@ -1245,6 +1246,13 @@ class Generate():
                  cowX = max(0, min(self.Width - 1, cowX))
                  cowY = max(0, min(self.Height - 1, cowY))
                  self.MiniMapList[cowY][cowX] = 2000
+                for pig in pigs:
+                 pigX = int((pig.pos.x + pig.width / 2) // 64)
+                 pigY = int((pig.pos.y + pig.height / 2) // 64)
+                 pigX = max(0, min(self.Width - 1, pigX))
+                 pigY = max(0, min(self.Height - 1, pigY))
+                 self.MiniMapList[pigY][pigX] = 2001
+        
           for y, row in enumerate(self.TileListLayer2):
              for x, q in enumerate(row):
                     if q != 0 and not (15 <= q <= 30):
@@ -1317,20 +1325,22 @@ class Generate():
                           CurrentImage = self.MiniBedUp
                      if q == 2000:
                           CurrentImage = self.MiniCow
+                     if q == 2001:
+                        CurrentImage  = self.MiniPig
                      self.MiniMap.blit(CurrentImage, (x * MiniTileSize[0], y * MiniTileSize[1]))
                      CurrentTile[0] += 64 
                  CurrentTile[1] += 64
                  CurrentTile[0] = 0
     
-     def UpdateMinimap(self, screen, player,cows):
+     def UpdateMinimap(self, screen, player,cows,PIGS):
         self.x = screen.get_width() - self.MiniMap.get_width() - 20
         self.y = self.MiniMap.get_height() // 9
-        Timer = pygame.time.get_ticks()
+        Timer = pygame.time.get_ticks() 
         sec = Timer/ 1000
         if sec >= self.LastTriggeredTimer:
             self.LastTriggeredTimer = sec + 0.2  
             self.MiniMap.fill((0, 0, 0, 0))
-            self.ReadLayer(player,cows)
+            self.ReadLayer(player,cows,PIGS)
             self.LoadMiniMap()
         screen.blit(self.MiniMap, (self.x,self.y))
         pygame.draw.rect(screen,(0, 0, 0),(self.x, self.y, self.MiniMap.get_width(), self.MiniMap.get_height()),3)      
@@ -1501,7 +1511,7 @@ class Generate():
              for x in range(StartX, Xother + 1):
                 self.positionx = x
                 self.positiony = y
-                self.TileList[y][x] = -10  
+                self.TileList[y][x] = -14  
     
      def PlantPotato(self,player):
                StartX = int(player.pos.x // 64)
