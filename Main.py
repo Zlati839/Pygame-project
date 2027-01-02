@@ -1,11 +1,9 @@
 #Main issues
 
 #enemies 
-
+  
 #Add an actual player sprite 
 
-#Add hay which can be made into papper or bread
-#Make a Map item ! 
 
 import pygame
 from sys import exit
@@ -15,6 +13,7 @@ import Camera as Cameraa
 import asyncio
 from Animals import Cow
 from Animals import Pigs
+from Animals import Zombies
 import random as rng
 pygame.init()
 pygame.display.set_caption("Photo puzzel")
@@ -58,6 +57,9 @@ inventoryFull = False
 FilledBucket = False
 Lost = False
 FarmCrafting = False
+Mapping = False
+HasMap = False
+Menuing = False
 
 
 class Player():
@@ -117,7 +119,7 @@ class Player():
         self.pos.y += self.velocity_y * dt
         self.pos.x = max(0, min(self.pos.x, Map.Map_Width - self.width))
         self.pos.y = max(0, min(self.pos.y, Map.Map_Height - self.height))    
-        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron","Bed","FarmBench","Furnace"):
+        if Map.CheckTile(player) in  ("Tree","Wall","Stone","Chest","Camp","Table","Iron","Bed","FarmBench","Furnace","Map"):
             if Map.CheckTile(player) == "Camp":
                 health_bar.TakeDamage(10)
             self.pos = old_pos
@@ -145,8 +147,12 @@ class Player():
         self.UpdatePos()
 
 class Inventory():
-     def __init__(self ):
+     def __init__(self):
         #Images 
+        self.Flesh = pygame.image.load("TileSet/Flesh.png").convert_alpha() 
+        self.Map = pygame.image.load("TileSet/Map.png").convert_alpha()
+        self.Papper = pygame.image.load("TileSet/Papper.png").convert_alpha()
+        self.MappingBackground = pygame.image.load("TileSet/MappingMenuBase.png").convert_alpha()
         self.Bread = pygame.image.load("TileSet/Bread.png").convert_alpha()
         self.Hay = pygame.image.load("TileSet/Hay.png").convert_alpha()
         self.Pork = pygame.image.load("TileSet/Pork.png").convert_alpha()
@@ -211,6 +217,8 @@ class Inventory():
         self.DisplaySlotWoodFarm = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
         self.DisplaySlotIronFarm = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
         self.DisplaySlotSeedFarm = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
+        self.DisplaySlotHayMap = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
+        self.DisplaySlotPapperMap = pygame.Surface((self.CraftButton.get_width(),self.CraftButton.get_height()),pygame.SRCALPHA)
         #Placement cords that need to be here
         self.xSlot  = (self.Inventory.get_width() - self.InventorySlot1.get_width()) / 2
         self.YDistance  = (self.Inventory.get_height() -  self.InventorySlot1.get_height()*7 ) / 8
@@ -227,6 +235,8 @@ class Inventory():
         self.FurnaceY = self.FurnaceBase.get_height() // 9
         self.FarmerX = ScreenWidth - self.FurnaceBase.get_width()*2
         self.FarmerY = self.FurnaceBase.get_height() // 9
+        self.MappingX = ScreenWidth - self.FurnaceBase.get_width()*2
+        self.MappingY = self.FurnaceBase.get_height() // 9
         self.CraftButtonRect = self.CraftButton.get_rect(topleft = (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()* 0.5))
         self.CraftButtonFarmRect = self.CraftButton.get_rect(topleft = (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 1.15,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width()* 0.5))
         self.Pickaxe = pygame.image.load("TileSet/Pickaxe.png").convert_alpha()
@@ -240,11 +250,17 @@ class Inventory():
         self.CraftSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftThing = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.CraftThingFarmer = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.CraftThingMap = pygame.Surface((int(self.CraftBase.get_width() / 5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.FarmSlot1 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.FarmSlot2 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.FarmSlot3 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.FarmSlot4 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         self.FarmSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.MapSlot1 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.MapSlot2 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.MapSlot3 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.MapSlot4 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
+        self.MapSlot5 = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
         
         self.FurnaceMaterial = pygame.Surface((int(self.CraftBase.get_width() / 5), int(self.CraftBase.get_height() / 5)),pygame.SRCALPHA)
         self.FurnaceFuel = pygame.Surface((int(self.CraftBase.get_width() / 5.5), int(self.CraftBase.get_height() / 5.5)),pygame.SRCALPHA)
@@ -388,6 +404,18 @@ class Inventory():
                     draw_text(f"{Map.Inventory.get('Bread', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.blit(self.Bread, (10, 10))
+                elif items[i][0] == "Papper":
+                    draw_text(f"{Map.Inventory.get('Papper', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Papper, (10, 10))
+                elif items[i][0] == "Map":
+                    draw_text(f"1", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Map, (10, 10))
+                elif items[i][0] == "ZombieFlesh":
+                    draw_text(f"{Map.Inventory.get('ZombieFlesh', 0)}", tutorial_font, (255, 255, 255), -1, -1 , slot)
+                    slot = getattr(self, f"InventorySlot{i+1}")
+                    slot.blit(self.Flesh, (10, 10))
                 else:
                     slot = getattr(self, f"InventorySlot{i+1}")
                     slot.fill((0, 0, 0, 0))
@@ -650,12 +678,72 @@ class Inventory():
                      Map.AddItem("HaySeeds")
                      Map.RemoveItem("seed",2)         
 
-            
+     def MappingDisplay(self):
+         self.CraftThingMap.fill((0,0,0,0))
+         self.DisplaySlotHayMap.fill((0,0,0,0))
+         self.DisplaySlotPapperMap.fill((0,0,0,0))
+         currentColorHay = (255,255,255)
+         currentColorPapper = (255,255,255)
+         matXWood = self.DisplaySlotHayMap.get_width()/2 - self.Wood.get_width()
+         numbermatWoodX = matXWood + matXWood + matXWood /1.3
+         recipe = Map.CurrentRecipieMap
+         Hay_required = recipe.get("Hay", 0)
+         Papper_required = recipe.get("Papper", 0)
+         screen.blit(self.MappingBackground, (self.MappingX, self.MappingY))
+         screen.blit(self.CraftButton, self.CraftButtonRect)
+         if Map.recipieMapId == 1:
+                self.CraftThingMap.blit(self.Papper,(0,0))
+         elif Map.recipieMapId == 2:   
+                 self.CraftThingMap.blit(self.Map,(0,0))
+         if Map.Inventory.get('Hay', 0) >= Hay_required:
+             currentColorHay = (0,255,0)
+         if Map.Inventory.get('Papper', 0) >= Papper_required:
+             currentColorPapper = (0,255,0)
+         if  Map.recipieMapId == 1 :
+            self.DisplaySlotHayMap.blit(self.Hay,(matXWood,0)) 
+         if  Map.recipieMapId == 2 :
+             self.DisplaySlotPapperMap.blit(self.Papper,(matXWood,0))
+         if  Map.recipieMapId == 1 :
+            draw_text(f"{Map.Inventory.get('Hay', 0)}/{Hay_required}",tutorial_font,currentColorHay,numbermatWoodX , self.DisplaySlotWood.get_height()/3 ,self.DisplaySlotHayMap) 
+         if  Map.recipieMapId == 2 :
+                     draw_text(f"{Map.Inventory.get('Papper', 0)}/{Papper_required}",tutorial_font,currentColorPapper,numbermatWoodX , self.DisplaySlotWood.get_height()/3 ,self.DisplaySlotPapperMap) 
+         for i in range(5):
+                      currentImage = None
+                      if i == 0 :
+                         currentImage = self.Papper
+                      if i == 1 :
+                          currentImage = self.Map  
+                      slot = getattr(self, f"MapSlot{i+1}")
+                      x = self.FarmX + 1
+                      y = self.FarmY + i * (slot.get_height() + 10)
+                      self.MapSlotPos = getattr(self, "MapSlotPos", {})
+                      self.MapSlotPos[i] = (x, y)
+                      if currentImage != None :
+                         slot.blit(currentImage , (10,10))
+                      screen.blit(slot, ( x  , y))
+         offsetX = self.CraftThingMap.get_width() / 10
+         offsetY = self.CraftThingMap.get_height() / 10
+         screen.blit(self.CraftThingMap, (self.CraftX + self.CraftBase.get_height() - self.CraftButton.get_width() * 0.85 + offsetX,self.CraftY + self.CraftBase.get_height() - self.CraftButton.get_width() * 2 + offsetY))
+         screen.blit(self.DisplaySlotPapperMap , (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.5))  
+         screen.blit(self.DisplaySlotHayMap , (self.FarmX + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.15,self.FarmY + self.FarmerBg.get_height() - self.CraftButtonFarmer.get_width() * 1.5))  
+
+     def CraftMap(self):
+                 recipe = Map.CurrentRecipieMap
+                 Hay_required = recipe.get("Hay", 0)
+                 Papper_required = recipe.get("Papper", 0)
+                 if Map.Inventory.get('Hay', 0) >= Hay_required and Map.Inventory.get('Papper', 0) >= Papper_required:
+                     if Map.recipieMapId == 1:
+                         Map.AddItem("Papper")
+                         Map.RemoveItem("Hay",15)
+                     if Map.recipieMapId == 2 and not Map.HasItem("Map"):
+                         Map.AddItem("Map")
+                         Map.RemoveItem("Papper",10)    
 
 player = Player(ScreenWidth/2,ScreenHeight/2)
 Map = Generate(screen)
 cows = [Cow(ScreenWidth, ScreenHeight) for i in range(5)]
 pigs = [Pigs() for i in range(5)]
+Zombie = []
 Camera = Cameraa.Camera(player)
 inventory = Inventory()
 text_font = pygame.font.SysFont("None" , 30)
@@ -675,10 +763,16 @@ class World():
         self.GuideBook = pygame.image.load("TileSet/GuideBook.png").convert_alpha()
         self.x = Map.x + Map.MiniMap.get_width() - self.GuideBook.get_width()
         self.y = Map.y + Map.MiniMap.get_height()
-        self.rectBook = self.GuideBook.get_rect(topleft = (self.x,self.y))
+        self.Maplessy = Map.y 
         self.DaytimeState = 0
         self.LastTriggered = 0
         self.DayDirection = 10
+        self.rectBook = self.GuideBook.get_rect()
+    def UpdateBookPosition(self, has_map):
+        if has_map:
+            self.rectBook.topright = (Map.x + Map.MiniMap.get_width(),Map.y + Map.MiniMap.get_height())
+        else:
+            self.rectBook.topright = (ScreenWidth - 20,20)
     def DisplayPage(self):
         x = ScreenWidth / 2 - self.Page1.get_width() /2
         y = ScreenHeight / 2 - self.Page1.get_height()/2
@@ -915,15 +1009,39 @@ def GeneratePigs():
                 pigs.append(newPig)
                 newPig.pos.x = max(0, min(newPig.pos.x, Map.Map_Width - newPig.width))
                 newPig.pos.y = max(0, min(newPig.pos.y, Map.Map_Height - newPig.height))
+def GenerateZombies():
+        global LastTriggered
+        Timer = pygame.time.get_ticks()
+        sec = Timer/ 1000
+        if sec >= LastTriggered:
+            LastTriggered = sec + 70
+            for i in range(rng.randint(1, 7)):
+                newzombie = Pigs()
+                newzombie.Respawn(Map)
+                Zombie.append(newzombie)
+                newzombie.pos.x = max(0, min(newzombie.pos.x, Map.Map_Width - newzombie.width))
+                newzombie.pos.y = max(0, min(newzombie.pos.y, Map.Map_Height - newzombie.height))
+def HandleZombies():
+    if Wilderness.CurrentDayPart != "Night":
+        Zombie.clear()
+    elif len(Zombie) == 0:
+        for i in range(rng.randint(1, 7)):
+            newzombie = Zombies()
+            newzombie.Respawn(Map)
+            newzombie.pos.x = max(0, min(newzombie.pos.x, Map.Map_Width - newzombie.width))
+            newzombie.pos.y = max(0, min(newzombie.pos.y, Map.Map_Height - newzombie.height))
+            Zombie.append(newzombie)
 
 
 health_bar = Health( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 15 , ScreenHeight / 30, ScreenWidth / 5, 100)     
 stanima_bar = Stanima( ScreenWidth / 50 , ScreenHeight - ScreenHeight / 11 , ScreenHeight / 65, ScreenWidth / 5, 100)
 hunger_bar = Hungry(ScreenWidth / 50, ScreenHeight - ScreenHeight / 8, ScreenHeight / 65, ScreenWidth / 5, 100) 
 async def main():
-    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking ,inventoryFull,FilledBucket,Sleep,Anim,idk ,health_bar,Lost,FarmCrafting
+    global Game , player , Map , Camera , Building, ScreenWidth ,ScreenHeight , DraggingForward , Started , Inventoring , WoodMode , StoneMode , Utility , ViewingChest, LockWater , Booking ,Playing ,Settings,Paused,Crafting,HasTourch,Bright,Red,Green ,Blue , Yellow , Cooking ,inventoryFull,FilledBucket,Sleep,Anim,idk ,health_bar,Lost,FarmCrafting,Mapping,HasMap,Menuing
     while Game:
         if Playing :
+            HasMap = Map.HasItem("Map")
+            Wilderness.UpdateBookPosition(HasMap)
             if Red:
                 Map.PlayerCode = 1003
             elif Green:
@@ -936,7 +1054,7 @@ async def main():
             if not Paused and not Lost:
                 screen.fill("black")
             Map.Load(screen, Camera)# Not problem
-            if not Paused and not Lost:
+            if not Paused and not Lost and not Menuing:
                 player.UpdatePlayer()
             if not LockWater : # Not Problem
                 Map.GenerateWater(screen, Camera, False, 0)
@@ -962,7 +1080,13 @@ async def main():
                 for pig in pigs:
                     pig.UpdatePigs(Map,player.pos)
             for pig in pigs:
-                    pig.DrawPig(screen, Camera)    
+                    pig.DrawPig(screen, Camera)  
+            if not Paused and not Lost:
+                HandleZombies()
+                for z in Zombie:
+                 z.UpdateZombie(Map, player.pos,player,health_bar)    
+                for z in Zombie:
+                 z.ZombieDisplay(screen, Camera)  
             if health_bar.Visible :
                 screen.blit(player.image, (player.pos.x - Camera.offset.x , player.pos.y - Camera.offset.y))
             Map.LoadLayer3(Camera, screen)
@@ -983,10 +1107,13 @@ async def main():
             screen.blit(inventory.Builder , inventory.rectBuilding)
             Map.Recipie()
             Map.FarmRecipie()
+            Map.MapRecipie()
             if not Paused and not Lost:
                 Map.Grow()
-            Map.CheckClose(player.pos)
-            Map.UpdateMinimap(screen , player,cows,pigs)
+            if not Menuing:
+                Map.CheckClose(player.pos)
+            if HasMap:
+                Map.UpdateMinimap(screen , player,cows,pigs)
             screen.blit(Wilderness.GuideBook , Wilderness.rectBook)
             if Booking :
                 Wilderness.DisplayPage()
@@ -1003,6 +1130,8 @@ async def main():
                 HasTourch = False
             if Cooking :
                 inventory.DisplayFurncae()
+            if Mapping:
+                inventory.MappingDisplay()
             if Map.HasItem("Clock"):
                 draw_text(f"{Wilderness.TimeText}", tutorial_font, (255, 255, 255),Wilderness.x + Wilderness.GuideBook.get_width()/2 , Wilderness.y + Wilderness.GuideBook.get_height()* 1.2 , screen)
             Map.Cook()
@@ -1043,6 +1172,8 @@ async def main():
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1 and inventory.CraftButtonRect.collidepoint(event.pos) and Crafting:
                         inventory.Craft()
+                    if event.button == 1 and inventory.CraftButtonRect.collidepoint(event.pos) and Mapping:
+                        inventory.CraftMap()
                     if event.button == 1 and inventory.CraftButtonFarmRect.collidepoint(event.pos) and FarmCrafting:
                             inventory.CraftFarm()
                     if Crafting:
@@ -1071,6 +1202,15 @@ async def main():
                                      Map.recipieFarmId = 2
                                 if i == 2 :
                                      Map.recipieFarmId = 3
+                    if Mapping:
+                        for i in range(5):
+                            pos = inventory.MapSlotPos[i]
+                            size = getattr(inventory, f"FarmSlot{i+1}").get_size()
+                            if pygame.Rect(pos, size).collidepoint(event.pos) :
+                                if i == 0 :
+                                    Map.recipieMapId = 1
+                                if i == 1 :
+                                    Map.recipieMapId = 2
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     #============
                     if event.button == 1:
@@ -1150,6 +1290,13 @@ async def main():
                                         Map.ExchangeToChest("Hay", Map.Inventory.get("Hay", 0))
                                     if material == "Bread":
                                         Map.ExchangeToChest("Bread", Map.Inventory.get("Bread", 0))
+                                    if material == "Papper":
+                                        Map.ExchangeToChest("Papper", Map.Inventory.get("Papper", 0))
+                                    if material == "Map":
+                                        Map.ExchangeToChest("Map", Map.Inventory.get("Map", 0))
+                                    if material == "ZombieFlesh":
+                                        Map.ExchangeToChest("ZombieFlesh", Map.Inventory.get("ZombieFlesh", 0))
+                                                                                                                        
                                                                                     
                         if Map.ViewingChest:
                             for i in range(25):
@@ -1197,6 +1344,12 @@ async def main():
                                         Map.ExchangeToInventory("Hay" , Map.ChestInventoryItems.get("Hay", 0))
                                     if material == "Bread":
                                         Map.ExchangeToInventory("Bread" , Map.ChestInventoryItems.get("Bread", 0))
+                                    if material == "Papper":
+                                        Map.ExchangeToInventory("Papper" , Map.ChestInventoryItems.get("Papper", 0))
+                                    if material == "Map":
+                                        Map.ExchangeToInventory("Map" , Map.ChestInventoryItems.get("Map", 0))
+                                    if material == "ZombieFlesh":
+                                        Map.ExchangeToInventory("ZombieFlesh" , Map.ChestInventoryItems.get("ZombieFlesh", 0))
                                                     
                         if event.button == 1 and Building:
                             Map.PlaceBuild(Camera)
@@ -1292,6 +1445,12 @@ async def main():
                                     health_bar.hp -= 10
                                     if hunger_bar.Hunger < 0:
                                         hunger_bar.Hunger = 0
+                                if material == "ZombieFlesh":
+                                    Map.RemoveItem("ZombieFlesh" , 1)
+                                    hunger_bar.Hunger -= 20
+                                    health_bar.hp -= 25
+                                    if hunger_bar.Hunger < 0:
+                                        hunger_bar.Hunger = 0
                 #======================================    
                 if event.type == pygame.QUIT:
                     Game = False
@@ -1312,10 +1471,16 @@ async def main():
                         idk = True
                     if event.key == pygame.K_e and Map.CloseTOCrafting and not Paused:
                         Crafting = not Crafting
+                        Menuing = not Menuing
+                    if event.key == pygame.K_e and Map.CloseTOMapBench and not Paused:
+                        Mapping  = not Mapping
+                        Menuing = not Menuing
                     if event.key == pygame.K_e and Map.CloseTOFarmerBench and not Paused:
                         FarmCrafting = not FarmCrafting
+                        Menuing = not Menuing
                     if event.key == pygame.K_e and Map.CloseTOFurnace and not Paused:
                         Cooking = not Cooking
+                        Menuing = not Menuing
                     if event.key == pygame.K_RIGHT:
                         if Wilderness.CurrentPage != 3:
                             Wilderness.CurrentPage += 1 
@@ -1324,7 +1489,7 @@ async def main():
                             Wilderness.CurrentPage -= 1 
                     if event.key == pygame.K_0 and not Building and not Paused:
                         Map.GrowAll()
-                        Map.AddItem("Hoe")
+                        Map.AddItem("Papper", 100)
                         Map.AddItem("Pickaxe")
                         Map.AddItem("Axe")
                         Map.AddItem("IronIngot" , 50)
@@ -1362,6 +1527,8 @@ async def main():
                             Map.CurrentBuild = 50
                         if event.key == pygame.K_6 and Building:
                             Map.CurrentBuild = 60
+                        if event.key == pygame.K_7 and Building:
+                            Map.CurrentBuild = 80
                     if event.key == pygame.K_0 and Building:
                         Map.CurrentBuild = -2
                 if event.type == pygame.KEYDOWN:
@@ -1376,6 +1543,8 @@ async def main():
                     if event.key == pygame.K_e and not Paused and not inventoryFull:
                         cow.HitCow(cows,Map)
                         pig.HitPigs(pigs, Map)
+                        if Zombie:
+                            Zombie[0].HitZombies(Zombie, Map)
                         if Map.HasItem("Axe"):
                             Map.CutDown()
                         if Map.HasItem("Pickaxe"):
